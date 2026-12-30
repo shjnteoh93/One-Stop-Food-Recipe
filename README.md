@@ -1,12 +1,12 @@
 # One-Stop-Food-Recipe
 
-食谱改造: change any recipe to suit your taste, portions and diet, then cook it step by step.
+食谱改造: change any recipe to suit your taste, portions and tools, then cook it step by step.
 
 A plain HTML, CSS and JavaScript website. Visitors need no account. One small server function talks to the AI.
 
 | File | What it is |
 |---|---|
-| `public/index.html` | The six pages and design |
+| `public/index.html` | The five pages and design |
 | `public/strings.js` | All words, in three languages |
 | `public/icons.js` | Pictures (Fluent Emoji, MIT licence in `icons-license.txt`) |
 | `netlify/functions/ask.mjs` | The private AI connection |

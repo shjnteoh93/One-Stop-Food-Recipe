@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>食谱改造</title>
-<meta name="description" content="食谱改造：选食物、口感、份量和饮食需求，马上得到适合你的食谱，再一步一步跟着煮。 Change any recipe to suit your taste, diet and tools.">
+<meta name="description" content="食谱改造：选食物、口感、味道和份量，马上得到适合你的食谱，再一步一步跟着煮。 Change any recipe to suit your taste, portions and tools.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Sans+TC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap">
 <style>
@@ -24,7 +24,7 @@ svg.i{width:1em;height:1em;font-size:40px;flex:none;display:block}svg.l{width:22
 header,main,.foot>div{width:100%;max-width:1160px;margin:0 auto;padding-inline:max(16px,3vw)}
 header{padding-top:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lang{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.lang button{border:0;border-radius:0;min-width:46px;padding:6px 10px}.lang button:focus-visible{outline-offset:-4px}
-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
 nav button{border:0;border-radius:0;padding:8px 0 0;border-top:6px solid var(--line);font-size:15px;display:flex;align-items:center;gap:8px;text-align:left}
 nav svg.i{font-size:28px}nav button.did{border-color:var(--ink)}nav button[aria-current]{border-color:var(--red);font-weight:700}
 main{flex:1;padding-block:24px 40px}
@@ -90,28 +90,47 @@ $('sprite').hidden=false;$('sprite').style.cssText='position:absolute;width:0;he
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 32 32" aria-hidden="true"><use href="#p-${Object.hasOwn(ICONS,n)?n:'other'}"/></svg>`;
 const LINE={swap:'M4 8h14l-4-4M20 16H6l4 4',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-4',copy:'M8 8h12v12H8zM16 8V4H4v12h4',cart:'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',add:'M12 5v14M5 12h14',ask:'M4 5h16v11H11l-5 4v-4H4z',play:'M8 5l11 7-11 7z',stop:'M6 6h12v12H6z',ok:'M5 12l5 5L20 6'};
 const ln=n=>`<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE[n]}"/></svg>`;
-const PG=[['food','plate'],['texture','chili'],['portions','people'],['diet','greens'],['ingredients','cart'],['cook','fry']];
+const PG=[['food','plate'],['texture','chili'],['portions','people'],['ingredients','cart'],['cook','fry']];
 const PICK=['rice','tomato','meat','tofu','curry','noodles','dumpling','pancakes'];
 const TEX={'As usual':'plate',Smooth:'mix',Soft:'custard',Creamy:'cream',Chunky:'boil',Chewy:'pasta',Crispy:'fries',Fluffy:'bread'};
-const DIET={Vegetarian:['broccoli'],Vegan:['vegan'],Halal:['halal'],'Low salt':['salt','dn'],'Low sugar':['sugar','dn'],'Low carb':['bread','dn'],'High protein':['strong']};
-const ALL={'Gluten-free':['flour','no'],'Dairy-free':['milk','no'],'Egg-free':['egg','no'],'Nut-free':['nuts','no'],'Soy-free':['beans','no'],'Shellfish-free':['shrimp','no']};
+// Textures that suit each food. The first pattern that matches what the person chose or typed wins; no match shows them all.
+const SUITS=[
+ ['Soft Smooth Creamy Chunky','porridge|congee|oat|粥|bubur'],
+ ['Crispy Chewy Soft Smooth','dumpling|wonton|gyoza|spring roll|饺|餃|馄饨|餛飩|云吞|雲吞|春卷|锅贴|鍋貼'],
+ ['Fluffy Soft Crispy Chewy','pancake|waffle|bread|bun|cake|muffin|toast|pizza|roti|饼|餅|面包|麵包|包子|馒头|饅頭|蛋糕|吐司|披萨|披薩'],
+ ['Crispy Chewy Soft Chunky','cookie|biscuit|饼干|曲奇'],
+ ['Creamy Smooth Soft Fluffy','ice cream|pudding|custard|mousse|jelly|yog|dessert|冰淇淋|布丁|慕斯|果冻|果凍|豆花|甜品|甜点|甜點'],
+ ['Creamy Chunky Smooth Soft','curry|stew|chowder|kari|rendang|咖喱|咖哩|炖|燉'],
+ ['Chewy Soft Creamy Crispy','noodle|pasta|spaghetti|macaroni|mac and|ramen|udon|laksa|mee|面|麵|粉$|河粉|米粉|意粉|叻沙'],
+ ['Smooth Creamy Chunky Soft','soup|sauce|smoothie|sup|汤|湯|酱|醬|羹'],
+ ['Fluffy Chewy Crispy Soft','rice|risotto|sushi|nasi|biryani|饭|飯|寿司|壽司'],
+ ['Soft Smooth Crispy Chunky','tofu|豆腐|tahu'],
+ ['Soft Fluffy Creamy Smooth','egg(?!plant)|omelet|quiche|蛋|telur'],
+ ['Crispy Creamy Fluffy Smooth','potato|fries|chips|土豆|马铃薯|馬鈴薯|薯'],
+ ['Crispy Soft Chewy Creamy','fish|prawn|shrimp|squid|crab|seafood|鱼|魚|虾|蝦|蟹|鱿|魷|海鲜|海鮮|ikan|udang'],
+ ['Soft Crispy Chewy Chunky','pork|beef|chicken|lamb|duck|meat|burger|steak|sausage|satay|rib|肉|鸡|雞|鸭|鴨|牛|羊|排|ayam|daging'],
+ ['Crispy Soft Creamy Chunky','salad|vegetable|broccoli|cabbage|spinach|eggplant|菜|沙拉|茄|sayur']].map(([x,p])=>[['As usual',...x.split(' ')],new RegExp(p,'i')]);
+const foodName=()=>S.food.trim()||S.own.trim().split('\n')[0].slice(0,40);
+const suits=()=>SUITS.find(x=>x[1].test(foodName()))?.[0]||Object.keys(TEX);
+// A texture picked for an earlier food goes back to As usual when it does not suit the new one.
+const fitTex=()=>{if(!suits().includes(S.tex))S.tex='As usual'};
 const EQ={Anything:'fry','Stovetop only':'stove',Oven:'bake','Air fryer':'airfryer','Microwave only':'microwave','Rice cooker':'ricecooker','Slow cooker':'slowcooker','Pressure cooker':'pressure','No cooking':'salad'};
 const TIME={'Any time':'any','15 minutes or less':'t15','30 minutes or less':'t30','1 hour or less':'t60'};
 const TASTE={sweet:['Sweet','honey'],salt:['Salty','salt'],spice:['Spicy','chili'],rich:['Rich','butter']},LV=['None','Much less','Less','As usual','More','Much more'];
-const PRE={'Easy to chew':['tooth',{tex:'Soft',spice:-1}],'Kid friendly':['child',{tex:'Soft',spice:-2,salt:-1}],'Extra crunch':['popcorn',{tex:'Crispy',equip:'Air fryer'}],'Comfort food':['noodles',{tex:'Creamy',rich:1}],'Lighter':['salad',{rich:-1,salt:-1,sweet:-1}]};
 const FOODI=['rice','meat','chicken','bacon','fish','shrimp','crab','squid','egg','tofu','milk','cream','cheese','butter','bread','flour','noodles','pasta','tomato','potato','carrot','onion','garlic','ginger','mushroom','pepper','chili','greens','broccoli','corn','cucumber','eggplant','peas','beans','nuts','lemon','apple','banana','coconut','pineapple','avocado','honey','sugar','salt','spice','herbs','oil','sauce','water','other'];
 const ACTI=['chop','mix','fry','boil','bake','steam','wait','chill','salt','measure','water','plate'];
 // Guess a picture from the name when the recipe gives none. The first match wins.
 const GUESS=[['sauce','sauce|vinegar|soy sauce|酱|醬|醋|料酒|生抽|老抽'],['oil','oil|油'],['tofu','tofu|豆腐'],['coconut','coconut|椰'],['spice','powder|spice|cumin|mustard|胡椒|香料|咖喱粉|粉末'],['bread','bread|crumb|panko|面包|麵包'],['flour','flour|starch|面粉|麵粉|淀粉|澱粉'],['noodles','noodle|面条|麵條|面$|麵$'],['pasta','pasta|macaroni|spaghetti|意面'],['rice','rice|quinoa|饭|飯|米'],['egg','egg(?!plant)|蛋'],['chicken','chicken|鸡|雞'],['fish','fish|salmon|tuna|鱼|魚'],['shrimp','shrimp|prawn|虾|蝦'],['bacon','bacon|ham|培根|火腿'],['meat','beef|pork|lamb|mince|meat|肉|牛腩|排骨'],['cheese','chees|cheddar|parmesan|芝士|奶酪|起司'],['cream','cream|yog|奶油|酸奶|優格'],['butter','butter|黄油'],['milk','milk|奶'],['tomato','tomato|番茄|西红柿'],['potato','potato|土豆|马铃薯|馬鈴薯'],['carrot','carrot|胡萝卜|紅蘿蔔'],['garlic','garlic|蒜'],['ginger','ginger|姜|薑'],['onion','onion|leek|shallot|洋葱|洋蔥'],['mushroom','mushroom|菇'],['peas','pea(?!nut|r)|豌豆'],['nuts','nut|almond|花生|坚果|堅果|腰果'],['chili','chil+i|辣椒'],['pepper','pepper|甜椒|彩椒'],['corn','corn|玉米'],['cucumber','cucumber|黄瓜|黃瓜'],['eggplant','eggplant|aubergine|茄子'],['broccoli','broccoli|西兰花|花椰菜'],['beans','bean|lentil|豆'],['lemon','lemon|lime|柠檬|檸檬'],['apple','apple|苹果|蘋果'],['banana','banana|香蕉'],['honey','honey|蜂蜜'],['sugar','sugar|糖'],['salt','salt|盐|鹽'],['herbs','herb|coriander|parsley|basil|scallion|葱|蔥|香菜|罗勒'],['greens','spinach|lettuce|cabbage|kale|菜'],['water','water|stock|broth|水|汤|湯']].map(([k,r])=>[k,new RegExp(r,'i')]);
 const guess=s=>GUESS.find(g=>g[1].test(s))?.[0]||'other';
-const DEF={food:'',own:'',tex:'As usual',serv:4,size:'Regular',sweet:0,salt:0,spice:0,rich:0,diet:[],time:'Any time',equip:'Anything',units:'Grams and ml',avoid:'',notes:'',tweak:''};
+const DEF={food:'',own:'',tex:'As usual',serv:4,size:'Regular',sweet:0,salt:0,spice:0,rich:0,time:'Any time',equip:'Anything',units:'Grams and ml',tweak:''};
 const MULT={Small:.75,Regular:1,Large:1.35};
+const known=o=>Object.fromEntries(Object.keys(DEF).map(k=>[k,o?.[k]??DEF[k]]));
 let S={...DEF},H=[],at=0,P=0,busy=null,job='',open=-1,T=null,askQ='',ans='',asking=null,ctx=null,seen={};
-const KEY='recipe-modifier-1',state=()=>({S,H,at,P,T,lang});
+const KEY='recipe-modifier-1',state=()=>({S,H,at,page:PG[P][0],T,lang});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
 const pickOf=f=>PICK.findIndex((_,i)=>Object.keys(LANG).some(l=>TEXT[l]['f'+i]==f.trim()));
 const foodKey=f=>{const i=pickOf(f);return i<0?f.trim().toLowerCase():'f'+i};
-const sig=r=>JSON.stringify(Object.keys(DEF).filter(k=>!['serv','size','tweak'].includes(k)).map(k=>k=='diet'?[...r.diet].sort():k=='food'?foodKey(r.food):r[k]));
+const sig=r=>JSON.stringify(Object.keys(DEF).filter(k=>!['serv','size','tweak'].includes(k)).map(k=>k=='food'?foodKey(r.food):r[k]));
 const stale=()=>!H[at]||sig(H[at].req)!=sig(S);
 const rec=e=>e.tr?.[lang]||e.recipe,foreign=e=>(e.lang||'en')!=lang&&!e.tr?.[lang];
 const ed=e=>e.ed||={del:[],sub:{},add:[]};
@@ -144,27 +163,23 @@ const raw=(a,h,x='')=>`<button type="button" id="${esc(idOf(a))}" data-a="${esc(
 const btn=(a,l,x='')=>raw(a,esc(l),x);
 const sq=(a,i,l,x='')=>raw(a,ln(i),`class="sq" title="${esc(l)}" aria-label="${esc(l)}" ${x}`);
 const tile=(a,i,l,on,c='',m='')=>raw(a,`<span class="${m}">${ic(i,c)}</span>${esc(l)}`,on==null?'':`aria-pressed="${!!on}"`);
-const group=(l,h,c='')=>`<fieldset><legend>${esc(t(l))}</legend><div class="tiles ${c}">${h}</div></fieldset>`;
+const group=(l,h,c='',x='')=>`<fieldset><legend>${esc(t(l))}${x?`: ${esc(x)}`:''}</legend><div class="tiles ${c}">${h}</div></fieldset>`;
 const pickSet=(k,o)=>Object.keys(o).map(v=>tile(`set:${k}:${v}`,o[v],t(v),S[k]==v)).join('');
 const H2=x=>`<h2 tabindex="-1" id="h">${esc(x)}</h2>`;
 const fold=(id,i,l,h)=>`<details id="${id}" ${seen[id]?'open':''}><summary>${ic(i)}${esc(l)}</summary>${h}</details>`;
 const list=(a,f=x=>esc(x))=>`<ul class="plain">${a.map(x=>`<li>${f(x)}</li>`).join('')}</ul>`;
 const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-const diets=o=>Object.keys(o).map(d=>tile('diet:'+d,o[d][0],t(d),S.diet.includes(d),'',o[d][1]||'')).join('');
 const VIEW=[
 ()=>`${H2(t('h0'))}<div class="tiles big">${PICK.map((p,i)=>tile('food:'+i,p,t('f'+i),pickOf(S.food)==i)).join('')}</div>
  <div class="find">${ic('fry')}<input id="food" data-k="food" maxlength="120" value="${esc(S.food)}" placeholder="${esc(t('type'))}" aria-label="${esc(t('type'))}" autocomplete="off"></div>
  ${fold('d-own','measure',t('own'),`<textarea id="own" data-k="own" maxlength="8000" rows="7" aria-label="${esc(t('own'))}" placeholder="${esc(t('ownp'))}">${esc(S.own)}</textarea>`)}`,
-()=>`${H2(t('h1'))}${group('quick',Object.keys(PRE).map(p=>tile('pre:'+p,PRE[p][0],t(p))).join(''))}${group('texture',pickSet('tex',TEX))}
+()=>`${H2(t('h1'))}${group('texture',pickSet('tex',Object.fromEntries(suits().map(k=>[k,TEX[k]]))),'big',foodName())}
  <fieldset><legend>${esc(t('taste'))}</legend>${Object.keys(TASTE).map(k=>`<div class="sl">${ic(TASTE[k][1])}<label for="${k}">${esc(t(TASTE[k][0]))}</label><input type="range" id="${k}" min="-3" max="2" step="1" value="${S[k]}" aria-valuetext="${esc(t(LV[S[k]+3]))}"><span id="${k}v">${esc(t(LV[S[k]+3]))}</span></div>`).join('')}</fieldset>
  ${group('tool',pickSet('equip',EQ))}${group('time',pickSet('time',TIME))}`,
-()=>`${H2(t('h2'))}<div class="row step">${btn('less','−',`aria-label="${esc(t('less'))}"`)}<input id="serv" type="number" min="1" max="50" inputmode="numeric" aria-label="${esc(t('p2'))}" value="${S.serv}">${btn('more','+',`aria-label="${esc(t('more'))}"`)}</div>
+()=>`${H2(t('h2'))}<div class="row step">${btn('less','−',`aria-label="${esc(t('less'))}"`)}<input id="serv" type="number" min="1" max="50" inputmode="numeric" aria-label="${esc(t('p-portions'))}" value="${S.serv}">${btn('more','+',`aria-label="${esc(t('more'))}"`)}</div>
  ${group('size',Object.keys(MULT).map((v,i)=>tile('set:size:'+v,'rice',t(v),S.size==v,'z'+i)).join(''),'big')}${group('units',pickSet('units',{'Grams and ml':'measure','Cups and ounces':'milk'}))}`,
-()=>`${H2(t('h3'))}${group('allergy',diets(ALL))}${group('diet',diets(DIET))}
- <div><label class="lab" for="avoid">${esc(t('avoid'))}</label><input id="avoid" data-k="avoid" maxlength="300" value="${esc(S.avoid)}" placeholder="${esc(t('avoidp'))}"></div>
- ${fold('d-notes','tip',t('notes'),`<textarea id="notes" data-k="notes" maxlength="800" aria-label="${esc(t('notes'))}" placeholder="${esc(t('notesp'))}">${esc(S.notes)}</textarea>`)}`,
 ingView,cookView];
-function warns(e){const r=rec(e),w=[r.warning,['Smooth','Soft'].includes(e.req.tex)&&t('swallow'),e.req.diet.some(d=>/free|Vegan|Halal/.test(d))&&t('label')].filter(Boolean);
+function warns(e){const r=rec(e),w=[r.warning,['Smooth','Soft'].includes(e.req.tex)&&t('swallow'),t('label')].filter(Boolean);
  return w.map(x=>`<div class="warn">${ic('warning')}<span>${esc(x)}</span></div>`).join('')}
 const langBar=e=>foreign(e)?`<div class="warn"><p>${esc(t('otherlang'))}</p>${btn('trans',t('translate'))}</div>`:'';
 function ingView(){const e=H[at],r=rec(e),d=ed(e),k=fac(r),c=e.tick||={};
@@ -193,22 +208,22 @@ function cookView(){const e=H[at],r=rec(e),n=r.steps.length,c=e.step=Math.min(Ma
  <div style="margin-top:18px">${fold('d-ask','tip',t('ask'),`<div class="row">${['q1','q2','q3'].map(q=>btn('q:'+q,t(q),asking?'disabled':'')).join('')}</div>
  <form class="row" data-f="ask"><input id="ask" maxlength="300" value="${esc(askQ)}" aria-label="${esc(t('askp'))}" placeholder="${esc(t('askp'))}"><button class="sq" aria-label="${esc(t('ask'))}" title="${esc(t('ask'))}" ${asking?'disabled':''}>${ln('ask')}</button></form><p id="ans" aria-live="polite" class="${ans?'warn':''}">${esc(ans)}</p>`)}</div>`}
 function nextBtn(){const e=H[at],n=e?.recipe.steps.length;
- const [l,i]=busy?['stop','stop']:P<3?['next','next']:P==3?(stale()?['get','ok']:['next','next']):P==4?(edited(e)?['update','swap']:['cook','next']):!e.step?['start','play']:e.step==n?['finish','ok']:['next','next'];
- $('next').innerHTML=esc(t(l))+ln(i);$('next').hidden=P==5&&!busy&&e?.step>n}
+ const [l,i]=busy?['stop','stop']:P<2?['next','next']:P==2?(stale()?['get','ok']:['next','next']):P==3?(edited(e)?['update','swap']:['cook','next']):!e.step?['start','play']:e.step==n?['finish','ok']:['next','next'];
+ $('next').innerHTML=esc(t(l))+ln(i);$('next').hidden=P==4&&!busy&&e?.step>n}
 function draw(top){
  const f=document.activeElement?.id;
- if(P>3&&!H[at]&&!busy)P=3;
+ if(P>2&&!H[at]&&!busy)P=2;
  document.documentElement.lang=LANG[lang][1];$('app').textContent=t('app');
  $('lang').setAttribute('aria-label',t('lang'));$('lang').innerHTML=Object.keys(LANG).map(l=>btn('lang:'+l,LANG[l][0],`aria-pressed="${l==lang}" aria-label="${LANG[l][3]}" lang="${LANG[l][1]}" ${busy?'disabled':''}`)).join('');
- $('nav').innerHTML=PG.map(([h,i],n)=>`<button type="button" id="n${n}" data-a="pg:${n}" class="${n<P?'did':''}" ${n==P?'aria-current="step"':''} aria-label="${esc(t('page',n+1,t('p'+n)))}" ${n>3&&!H[at]?'disabled':''}>${ic(i)}<span>${esc(t('p'+n))}</span></button>`).join('');
- const w=!!busy;$('page').className=P>3&&!w?'sheet':'';$('main').className=P<4||w?'two':'';document.body.classList.toggle('busy',w);
+ $('nav').innerHTML=PG.map(([h,i],n)=>`<button type="button" id="n${n}" data-a="pg:${n}" class="${n<P?'did':''}" ${n==P?'aria-current="step"':''} aria-label="${esc(t('page',n+1,PG.length,t('p-'+h)))}" ${n>2&&!H[at]?'disabled':''}>${ic(i)}<span>${esc(t('p-'+h))}</span></button>`).join('');
+ const w=!!busy;$('page').className=P>2&&!w?'sheet':'';$('main').className=P<3||w?'two':'';document.body.classList.toggle('busy',w);
  $('page').innerHTML=w?H2(t(job)+'…'):VIEW[P]();
  $('back').hidden=!P;$('back').innerHTML=ln('prev');$('back').title=t('back');$('back').setAttribute('aria-label',t('back'));nextBtn();
  pic();tick();save();
  try{if(location.hash.slice(1)!=PG[P][0])history[top?'pushState':'replaceState'](null,'','#'+PG[P][0])}catch{}
  if(top){scrollTo(0,0);$('h')?.focus({preventScroll:true})}else if(f&&document.activeElement?.id!=f)$(f)?.focus({preventScroll:true})}
 const say=m=>{$('msg').textContent=m;$('msg').hidden=!m};
-function to(p){say('');if(p>0&&!S.food.trim()&&!S.own.trim()){P=0;draw(1);say(t('need'));return}P=p;open=-1;draw(1)}
+function to(p){say('');if(p>0&&!S.food.trim()&&!S.own.trim()){P=0;draw(1);say(t('need'));return}P=p;open=-1;fitTex();draw(1)}
 const arr=x=>Array.isArray(x)?x:[],str=x=>typeof x=='string'?x:x==null?'':String(x),pos=x=>+x>0&&isFinite(+x)?+x:null;
 function clean(j,req){
  if(j?.error)throw{own:str(j.error)};
@@ -233,7 +248,7 @@ async function work(name,ask,page,done){
  busy=null;if(!ok)P=from;draw(1);say(m)}
 function run(ch){const req=structuredClone(S),l=lang,c=H[at],same=c&&foodKey(c.req.food)==foodKey(req.food)&&c.req.own==req.own;req.tweak='';
  const p={kind:'recipe',req,base:same?rec(c):null,changes:ch||null};
- work('wait',p,4,j=>{const r=clean(j,req);H.push({req,lang:l,recipe:r});H=H.slice(-12);at=H.length-1;open=-1;if(ch){S.tweak='';return t('updated')}})}
+ work('wait',p,3,j=>{const r=clean(j,req);H.push({req,lang:l,recipe:r});H=H.slice(-12);at=H.length-1;open=-1;if(ch){S.tweak='';return t('updated')}})}
 function trans(){const e=H[at],r=e.recipe,l=lang;
  work('trans',{kind:'translate',recipe:r},P,j=>{const x=clean(j,e.req);
   if(x.ingredients.length!=r.ingredients.length||x.steps.length!=r.steps.length)throw{own:t('partial')};
@@ -243,7 +258,7 @@ function trans(){const e=H[at],r=e.recipe,l=lang;
 async function help(q){
  if(asking||!q.trim())return;const e=H[at],r=rec(e),c=e.step,mine=asking=new AbortController();askQ=q;ans=t('think');draw();
  const show=x=>{if(asking!=mine)return;ans=x;if($('ans')){$('ans').textContent=x;$('ans').className='warn'}};
- try{const a=await api({kind:'help',recipe:r,step:c,question:q,serv:S.serv,size:S.size,diet:e.req.diet,avoid:e.req.avoid},mine.signal);if(!str(a?.answer))throw 0;show(str(a.answer))}
+ try{const a=await api({kind:'help',recipe:r,step:c,question:q,serv:S.serv,size:S.size},mine.signal);if(!str(a?.answer))throw 0;show(str(a.answer))}
  catch(x){show(fail(x,'failed'))}
  if(asking==mine){asking=null;askQ='';draw()}}
 const quiet=()=>{asking?.abort();asking=null;ans='';askQ='';seen['d-ask']=0};
@@ -258,20 +273,18 @@ async function clip(x){let m='copied';try{await navigator.clipboard.writeText(x)
 const line=(i,r)=>`- ${(i.item+' '+amt(i,r)).trim()}`;
 const ACT={
  lang(l){const i=pickOf(S.food);lang=l;if(i>=0)S.food=t('f'+i);quiet();say('');draw()},
- back(){if(busy)return busy.abort();if(P==5&&H[at].step>0){quiet();H[at].step--;draw(1)}else to(P-1)},
+ back(){if(busy)return busy.abort();if(P==4&&H[at].step>0){quiet();H[at].step--;draw(1)}else to(P-1)},
  next(){if(busy)return busy.abort();
-  if(P<3)to(P+1);
-  else if(P==3){if(!S.food.trim()&&!S.own.trim())to(1);else stale()?run():to(4)}
-  else if(P==4){const e=H[at],r=rec(e),d=ed(e);if(!edited(e))return to(5);
+  if(P<2)to(P+1);
+  else if(P==2){if(!S.food.trim()&&!S.own.trim())to(1);else stale()?run():to(3)}
+  else if(P==3){const e=H[at],r=rec(e),d=ed(e);if(!edited(e))return to(4);
    run({remove:d.del.map(n=>r.ingredients[n].item),replace:Object.entries(d.sub).map(([n,v])=>({from:r.ingredients[n].item,to:v})),add:d.add,other:S.tweak.trim()})}
   else{quiet();H[at].step=(H[at].step|0)+1;draw(1)}},
  pg(i){if(!busy){quiet();to(+i)}},
  food(i){S.food=t('f'+i);S.own='';say('');draw()},
- pre(v){Object.assign(S,PRE[v][1]);draw()},
  set(k,v){S[k]=v;draw()},
- diet(v){S.diet=S.diet.includes(v)?S.diet.filter(x=>x!=v):[...S.diet,v];draw()},
  less(){setN(S.serv-1);draw()},more(){setN(S.serv+1);draw()},
- ver(n){at+=+n;open=-1;quiet();S={...DEF,...structuredClone(H[at].req),serv:S.serv,size:S.size};const i=pickOf(S.food);if(i>=0)S.food=t('f'+i);say('');draw()},
+ ver(n){at+=+n;open=-1;quiet();S={...known(H[at].req),serv:S.serv,size:S.size};const i=pickOf(S.food);if(i>=0)S.food=t('f'+i);say('');draw()},
  fresh(){run()},trans(){trans()},
  swap(n){open=open==n?-1:+n;draw()},
  alt(n,j){const a=rec(H[at]).ingredients[n].alts[j];ed(H[at]).sub[n]=a;open=-1;draw()},
@@ -281,9 +294,9 @@ const ACT={
  timer(){const e=H[at],s=rec(e).steps[e.step-1];try{ctx||=new AudioContext();ctx.resume()}catch{}T={end:Date.now()+s.minutes*6e4,name:s.title||t('stepn',e.step)};draw()},
  tstop(){T=null;draw()},
  q(k){help(t(k))},cook0(){H[at].step=0;draw(1)},
- new(){S={...DEF,diet:S.diet,avoid:S.avoid,serv:S.serv,size:S.size,units:S.units};to(0)},
+ new(){S={...DEF,serv:S.serv,size:S.size,units:S.units};to(0)},
  shop(){const e=H[at],r=rec(e),d=ed(e);clip([t('shopt',r.title),...r.ingredients.map((i,n)=>d.del.includes(n)||e.tick?.['i'+n]&&!d.sub[n]?'':d.sub[n]?`- ${d.sub[n]} (${t('insteadof',i.item)})`:line(i,r)).filter(Boolean),...d.add.map(a=>'- '+a)].join('\n'))},
- copy(){const e=H[at],r=rec(e);clip([r.title,[t('serv',S.serv),t(S.size),r.minutes?t('minutes',r.minutes):''].filter(Boolean).join(', '),...(r.warning?[r.warning]:[]),'',t('p4'),...r.ingredients.map(i=>line(i,r)+(i.note?` (${i.note})`:'')),'',t('p5'),...r.steps.map((s,n)=>`${n+1}. ${s.text} ${s.look}`.trim()),...(r.tips.length?['',t('tips'),...r.tips.map(x=>'- '+x)]:[])].join('\n'))}};
+ copy(){const e=H[at],r=rec(e);clip([r.title,[t('serv',S.serv),t(S.size),r.minutes?t('minutes',r.minutes):''].filter(Boolean).join(', '),...(r.warning?[r.warning]:[]),'',t('p-ingredients'),...r.ingredients.map(i=>line(i,r)+(i.note?` (${i.note})`:'')),'',t('p-cook'),...r.steps.map((s,n)=>`${n+1}. ${s.text} ${s.look}`.trim()),...(r.tips.length?['',t('tips'),...r.tips.map(x=>'- '+x)]:[])].join('\n'))}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...x]=b.dataset.a.split(':');ACT[a](...x)});
 document.addEventListener('toggle',e=>{if(e.target.tagName=='DETAILS'&&e.target.isConnected)seen[e.target.id]=e.target.open},true);
 document.addEventListener('submit',e=>{e.preventDefault();const[f,n]=(e.target.dataset.f||'').split(':'),d=H[at]&&ed(H[at]);
@@ -301,8 +314,8 @@ document.addEventListener('focusout',e=>{if(e.target.id=='serv')e.target.value=S
 addEventListener('hashchange',()=>{const i=PG.findIndex(p=>p[0]==location.hash.slice(1));if(i>=0&&i!=P&&!busy){quiet();to(i)}});
 function start(){let o=null,h=PG.findIndex(p=>p[0]==location.hash.slice(1));
  try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
- if(o?.S){S={...DEF,...o.S};lang=Object.hasOwn(LANG,o.lang)?o.lang:'zh';H=arr(o.H).filter(x=>!x.ex).map(x=>({...x,recipe:clean(x.recipe,x.req)}));at=Math.min(Math.max(o.at|0,0),Math.max(H.length-1,0));P=o.P|0;T=o.T||null}
- seen={'d-own':!!S.own,'d-notes':!!S.notes,'d-other':!!S.tweak};
+ if(o?.S){S=known(o.S);lang=Object.hasOwn(LANG,o.lang)?o.lang:'zh';H=arr(o.H).filter(x=>!x.ex).map(x=>({...x,recipe:clean(x.recipe,x.req)}));at=Math.min(Math.max(o.at|0,0),Math.max(H.length-1,0));P=Math.max(0,PG.findIndex(p=>p[0]==o.page));T=o.T||null}
+ seen={'d-own':!!S.own,'d-other':!!S.tweak};
  if(h>=0)P=h;if(P>0&&!S.food.trim()&&!S.own.trim())P=0;draw()}
 start();
 }</script></body></html>
