@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>食谱改造</title>
+<meta name="description" content="食谱改造：选食物、口感、份量和饮食需求，马上得到适合你的食谱，再一步一步跟着煮。 Change any recipe to suit your taste, diet and tools.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Sans+TC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap">
+<style>
+:root{color-scheme:light dark;--d:"Lilita One","ZCOOL KuaiLe","Noto Sans SC",sans-serif;--b:Figtree,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--bg:light-dark(#ffd54a,#2c1a10);--ink:light-dark(#2b1420,#fff1d6);--sheet:light-dark(#fff,#1b100a);--field:light-dark(#fff,#1b100a);--red:light-dark(#c92a17,#ff8066);--onred:light-dark(#fff,#2b0d06);--soft:light-dark(#fff0b8,#3d2718);--line:light-dark(#2b142033,#fff1d633);--mute:light-dark(#654a52,#d9c3a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+:root:lang(zh-TW){--d:"Lilita One","Noto Sans TC",sans-serif;--b:Figtree,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--b);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{font-family:var(--d);font-weight:400;line-height:1.12;margin:0;overflow-wrap:anywhere}:root:lang(zh-TW) :is(h1,h2){font-weight:900}:root:lang(zh-TW) h3{font-weight:700}
+h1{font-size:24px}h2{font-size:clamp(30px,4.6vw,44px);outline:0;text-wrap:balance}h3{font-size:20px;margin:26px 0 10px}
+p{margin:0}button,input,textarea{font:inherit;color:inherit}
+input,textarea{width:100%;min-height:46px;padding:10px 12px;background:var(--field);border:2px solid var(--ink);border-radius:10px}
+textarea{min-height:88px;resize:vertical;display:block}
+button{cursor:pointer;min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:10px;background:transparent;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--red);border-color:var(--red);color:var(--onred);font-weight:700;font-size:19px;flex:1;max-width:420px;margin-left:auto}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+svg.i{width:1em;height:1em;font-size:40px;flex:none;display:block}svg.l{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.sq{width:46px;height:46px;padding:0;display:grid;place-items:center;flex:none}
+header,main,.foot>div{width:100%;max-width:1160px;margin:0 auto;padding-inline:max(16px,3vw)}
+header{padding-top:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lang{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.lang button{border:0;border-radius:0;min-width:46px;padding:6px 10px}.lang button:focus-visible{outline-offset:-4px}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+nav button{border:0;border-radius:0;padding:8px 0 0;border-top:6px solid var(--line);font-size:15px;display:flex;align-items:center;gap:8px;text-align:left}
+nav svg.i{font-size:28px}nav button.did{border-color:var(--ink)}nav button[aria-current]{border-color:var(--red);font-weight:700}
+main{flex:1;padding-block:24px 40px}
+main.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:center}main:not(.two) #bowl{display:none}
+#bowl{display:block;width:100%;height:auto;max-height:420px}
+#page{display:grid;gap:20px;align-content:start}#page.sheet{display:block;background:var(--sheet);border-radius:18px;padding:clamp(18px,3.5vw,40px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input{flex:1 1 180px;width:auto}
+.find{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}#food{font-size:20px;font-weight:600;min-height:58px}
+fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:700;padding:0;margin-bottom:8px;display:block}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.tiles button{display:grid;justify-items:center;align-content:center;gap:4px;padding:10px 4px 8px;line-height:1.2;font-size:15px;min-height:88px;background:var(--sheet);border-color:transparent}
+.tiles button[aria-pressed=true]{background:var(--red);color:var(--onred);border-color:var(--ink)}
+.tiles.big svg.i{font-size:54px}.tiles.big button{min-height:112px}
+.no,.dn{position:relative}.no::after{content:"";position:absolute;inset:18px -4px auto;height:5px;border-radius:3px;background:#c92a17;box-shadow:0 0 0 2px #fff;transform:rotate(-45deg)}
+.dn::after{content:"";position:absolute;right:-9px;bottom:-2px;border:9px solid transparent;border-top:12px solid #c92a17;border-bottom:0;filter:drop-shadow(0 0 1px #fff)}
+.tiles .z0{font-size:26px!important}.tiles .z1{font-size:38px!important}.tiles .z2{font-size:52px!important}
+.sl{display:grid;grid-template-columns:36px 3.6em minmax(0,1fr) 5em;gap:10px;align-items:center;min-height:46px;font-weight:600}.sl svg.i{font-size:34px}.sl span{font-weight:400}
+.sl input{padding:0;border:0;background:none;accent-color:var(--red);min-height:44px}
+.step button{width:60px;min-height:60px;font-size:28px;padding:0;background:var(--sheet)}.step input{flex:none!important;width:104px!important;min-height:60px;text-align:center;font:400 30px var(--d)}
+summary{cursor:pointer;font-weight:700;min-height:46px;display:flex;align-items:center;gap:10px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:24px;margin-left:auto}details[open]>summary::after{content:"–"}summary svg.i{font-size:30px}
+.sheet details{border-top:1px solid var(--line)}.sheet details>*:not(summary){margin-bottom:12px}
+.note{font-size:14px;color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 0;font-weight:700}.facts span{display:flex;align-items:center;gap:8px}.facts svg.i{font-size:28px}
+.warn{background:var(--soft);padding:10px 14px;border-radius:10px;margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.warn>svg.i{font-size:28px}.warn>p,.warn>span{flex:1 1 180px}
+ul,ol{list-style:none;margin:0;padding:0}
+.ing>li{border-bottom:1px solid var(--line);padding:6px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.ing label{display:grid;grid-template-columns:22px 44px minmax(0,1fr);gap:12px;align-items:center;cursor:pointer;padding:4px 0}.ing label b{display:block;font-size:17px}
+.ing small{display:block;font-size:14px;color:var(--mute)}.ing small.sw{color:var(--red);font-weight:600}
+.ing .off label>*{opacity:.4}.ing .off label b{text-decoration:line-through}
+.ed{grid-column:1/-1;background:var(--soft);border-radius:10px;padding:10px 12px;display:grid;gap:10px;margin-bottom:6px}p.ed,li>p{display:flex;align-items:center;gap:10px;font-weight:700}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--red)}
+.plain li{padding:8px 0;border-bottom:1px solid var(--line)}.plain b{display:block}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.pics li{background:var(--soft);border-radius:12px;padding:12px 6px;display:grid;justify-items:center;text-align:center;gap:4px;font-size:15px;line-height:1.25;align-content:start}.pics b{font:400 19px var(--d)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips li{background:var(--soft);border-radius:20px;padding:6px 14px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+#msg{background:var(--sheet);border:2px solid var(--ink);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-weight:600;grid-column:1/-1}
+.dots{display:flex;gap:4px;margin:0 0 20px}.dots i{flex:1;height:10px;border-radius:5px;background:var(--line)}.dots i.on{background:var(--red)}
+.act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,3vw,32px);align-items:center}.act>div:first-child{background:var(--bg);border-radius:20px;padding:clamp(12px,2.4vw,24px)}.act>div svg.i{font-size:clamp(76px,13vw,136px)}
+.do{font-size:clamp(19px,2.4vw,24px);line-height:1.42;margin-top:8px}
+.time{background:var(--bg);border-radius:14px;padding:12px 16px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.time b{font:400 38px/1 var(--d);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px}.cards>div{background:var(--soft);border-radius:14px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}.cards b{display:block}
+#run:not(:empty){position:sticky;top:8px;z-index:3;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}#run button{border-color:currentColor;flex:none}
+#ans{white-space:pre-wrap;display:block}
+.foot{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);z-index:2}.foot>div{display:flex;gap:10px;padding-block:10px}.foot button{min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px}
+.foot [hidden],[hidden]{display:none!important}
+.busy .steam{animation:up 1.2s ease-in-out infinite alternate}@keyframes up{to{transform:translateY(-8px)}}
+@media(max-width:860px){nav button{font-size:14px;gap:4px}nav svg.i{font-size:24px}}
+@media(max-width:680px){nav svg.i{font-size:28px}main.two{grid-template-columns:minmax(0,1fr);gap:12px}#bowl{max-height:130px;order:-1}#msg{order:-2}nav button{justify-content:center}nav button span{display:none}main{padding-top:14px}#page.sheet{margin-inline:-6px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles button{font-size:13px;padding-inline:1px}.act{grid-template-columns:minmax(0,1fr);justify-items:start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div class="head"><h1 id="app">食谱改造</h1><div class="lang" id="lang" role="group"></div></div><nav id="nav"></nav></header>
+<main id="main"><div id="msg" role="status" hidden></div><div id="page"></div><svg id="bowl" viewBox="0 0 400 270" role="img" aria-label=""></svg></main>
+<div class="foot"><div><button type="button" id="back" data-a="back"></button><button type="button" class="go" id="next" data-a="next"></button></div></div>
+<div id="sprite" hidden></div>
+<script src="strings.js"></script><script src="icons.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const LANG={zh:['简','zh-CN','Simplified Chinese (简体中文)','简体中文'],tw:['繁','zh-TW','Traditional Chinese as used in Taiwan (繁體中文)','繁體中文'],en:['EN','en','English','English']};
+let lang='zh';
+const t=(k,...a)=>{const d=TEXT[lang];return (Object.hasOwn(d,k)?d[k]:String(k)).replace(/\{(\d)\}/g,(_,n)=>a[n])};
+$('sprite').innerHTML='<svg>'+Object.entries(ICONS).map(([k,b])=>`<symbol id="p-${k}" viewBox="0 0 32 32">${b}</symbol>`).join('')+'</svg>';
+$('sprite').hidden=false;$('sprite').style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 32 32" aria-hidden="true"><use href="#p-${Object.hasOwn(ICONS,n)?n:'other'}"/></svg>`;
+const LINE={swap:'M4 8h14l-4-4M20 16H6l4 4',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-4',copy:'M8 8h12v12H8zM16 8V4H4v12h4',cart:'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',add:'M12 5v14M5 12h14',ask:'M4 5h16v11H11l-5 4v-4H4z',play:'M8 5l11 7-11 7z',stop:'M6 6h12v12H6z',ok:'M5 12l5 5L20 6'};
+const ln=n=>`<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE[n]}"/></svg>`;
+const PG=[['food','plate'],['texture','chili'],['portions','people'],['diet','greens'],['ingredients','cart'],['cook','fry']];
+const PICK=['rice','tomato','meat','tofu','curry','noodles','dumpling','pancakes'];
+const TEX={'As usual':'plate',Smooth:'mix',Soft:'custard',Creamy:'cream',Chunky:'boil',Chewy:'pasta',Crispy:'fries',Fluffy:'bread'};
+const DIET={Vegetarian:['broccoli'],Vegan:['vegan'],Halal:['halal'],'Low salt':['salt','dn'],'Low sugar':['sugar','dn'],'Low carb':['bread','dn'],'High protein':['strong']};
+const ALL={'Gluten-free':['flour','no'],'Dairy-free':['milk','no'],'Egg-free':['egg','no'],'Nut-free':['nuts','no'],'Soy-free':['beans','no'],'Shellfish-free':['shrimp','no']};
+const EQ={Anything:'fry','Stovetop only':'stove',Oven:'bake','Air fryer':'airfryer','Microwave only':'microwave','Rice cooker':'ricecooker','Slow cooker':'slowcooker','Pressure cooker':'pressure','No cooking':'salad'};
+const TIME={'Any time':'any','15 minutes or less':'t15','30 minutes or less':'t30','1 hour or less':'t60'};
+const TASTE={sweet:['Sweet','honey'],salt:['Salty','salt'],spice:['Spicy','chili'],rich:['Rich','butter']},LV=['None','Much less','Less','As usual','More','Much more'];
+const PRE={'Easy to chew':['tooth',{tex:'Soft',spice:-1}],'Kid friendly':['child',{tex:'Soft',spice:-2,salt:-1}],'Extra crunch':['popcorn',{tex:'Crispy',equip:'Air fryer'}],'Comfort food':['noodles',{tex:'Creamy',rich:1}],'Lighter':['salad',{rich:-1,salt:-1,sweet:-1}]};
+const FOODI=['rice','meat','chicken','bacon','fish','shrimp','crab','squid','egg','tofu','milk','cream','cheese','butter','bread','flour','noodles','pasta','tomato','potato','carrot','onion','garlic','ginger','mushroom','pepper','chili','greens','broccoli','corn','cucumber','eggplant','peas','beans','nuts','lemon','apple','banana','coconut','pineapple','avocado','honey','sugar','salt','spice','herbs','oil','sauce','water','other'];
+const ACTI=['chop','mix','fry','boil','bake','steam','wait','chill','salt','measure','water','plate'];
+// Guess a picture from the name when the recipe gives none. The first match wins.
+const GUESS=[['sauce','sauce|vinegar|soy sauce|酱|醬|醋|料酒|生抽|老抽'],['oil','oil|油'],['tofu','tofu|豆腐'],['coconut','coconut|椰'],['spice','powder|spice|cumin|mustard|胡椒|香料|咖喱粉|粉末'],['bread','bread|crumb|panko|面包|麵包'],['flour','flour|starch|面粉|麵粉|淀粉|澱粉'],['noodles','noodle|面条|麵條|面$|麵$'],['pasta','pasta|macaroni|spaghetti|意面'],['rice','rice|quinoa|饭|飯|米'],['egg','egg(?!plant)|蛋'],['chicken','chicken|鸡|雞'],['fish','fish|salmon|tuna|鱼|魚'],['shrimp','shrimp|prawn|虾|蝦'],['bacon','bacon|ham|培根|火腿'],['meat','beef|pork|lamb|mince|meat|肉|牛腩|排骨'],['cheese','chees|cheddar|parmesan|芝士|奶酪|起司'],['cream','cream|yog|奶油|酸奶|優格'],['butter','butter|黄油'],['milk','milk|奶'],['tomato','tomato|番茄|西红柿'],['potato','potato|土豆|马铃薯|馬鈴薯'],['carrot','carrot|胡萝卜|紅蘿蔔'],['garlic','garlic|蒜'],['ginger','ginger|姜|薑'],['onion','onion|leek|shallot|洋葱|洋蔥'],['mushroom','mushroom|菇'],['peas','pea(?!nut|r)|豌豆'],['nuts','nut|almond|花生|坚果|堅果|腰果'],['chili','chil+i|辣椒'],['pepper','pepper|甜椒|彩椒'],['corn','corn|玉米'],['cucumber','cucumber|黄瓜|黃瓜'],['eggplant','eggplant|aubergine|茄子'],['broccoli','broccoli|西兰花|花椰菜'],['beans','bean|lentil|豆'],['lemon','lemon|lime|柠檬|檸檬'],['apple','apple|苹果|蘋果'],['banana','banana|香蕉'],['honey','honey|蜂蜜'],['sugar','sugar|糖'],['salt','salt|盐|鹽'],['herbs','herb|coriander|parsley|basil|scallion|葱|蔥|香菜|罗勒'],['greens','spinach|lettuce|cabbage|kale|菜'],['water','water|stock|broth|水|汤|湯']].map(([k,r])=>[k,new RegExp(r,'i')]);
+const guess=s=>GUESS.find(g=>g[1].test(s))?.[0]||'other';
+const DEF={food:'',own:'',tex:'As usual',serv:4,size:'Regular',sweet:0,salt:0,spice:0,rich:0,diet:[],time:'Any time',equip:'Anything',units:'Grams and ml',avoid:'',notes:'',tweak:''};
+const MULT={Small:.75,Regular:1,Large:1.35};
+let S={...DEF},H=[],at=0,P=0,busy=null,job='',open=-1,T=null,askQ='',ans='',asking=null,ctx=null,seen={};
+const KEY='recipe-modifier-1',state=()=>({S,H,at,P,T,lang});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+const pickOf=f=>PICK.findIndex((_,i)=>Object.keys(LANG).some(l=>TEXT[l]['f'+i]==f.trim()));
+const foodKey=f=>{const i=pickOf(f);return i<0?f.trim().toLowerCase():'f'+i};
+const sig=r=>JSON.stringify(Object.keys(DEF).filter(k=>!['serv','size','tweak'].includes(k)).map(k=>k=='diet'?[...r.diet].sort():k=='food'?foodKey(r.food):r[k]));
+const stale=()=>!H[at]||sig(H[at].req)!=sig(S);
+const rec=e=>e.tr?.[lang]||e.recipe,foreign=e=>(e.lang||'en')!=lang&&!e.tr?.[lang];
+const ed=e=>e.ed||={del:[],sub:{},add:[]};
+const edited=e=>{const d=ed(e);return d.del.length+Object.keys(d.sub).length+d.add.length>0||!!S.tweak.trim()};
+const fac=r=>S.serv*MULT[S.size]/r.servings;
+function num(q,u){if(/^(g|ml)$/i.test(u))return String(q>=100?Math.round(q/5)*5:Math.max(1,Math.round(q)));
+ let w=Math.floor(q),f=q-w,b=[[0,''],[.125,'⅛'],[.25,'¼'],[.333,'⅓'],[.5,'½'],[.667,'⅔'],[.75,'¾'],[1,'']].reduce((a,c)=>Math.abs(c[0]-f)<Math.abs(a[0]-f)?c:a);
+ if(b[0]==1)w++;if(!w&&!b[1])b=[0,'⅛'];return (w||'')+b[1]}
+const amt=(i,r)=>typeof i.qty=='number'&&i.qty>0?(num(i.qty*fac(r),i.unit||'')+' '+t(i.unit||'')).trim():t(i.unit||'');
+function pic(){
+ const x0=S.tex,o=[],G=(x,h)=>152-h*(1-((x-200)/135)**2);
+ const h={Smooth:16,Creamy:26,Soft:44,Fluffy:74,Crispy:58,Chunky:52,Chewy:50}[x0]||46;
+ const mound=`<path d="M66 156Q200 ${156-h*2} 334 156Z" fill="${x0=='Fluffy'?'#fff3cf':x0=='Crispy'?'#d98a1f':'#f5a623'}" stroke="#2b1420" stroke-width="3"/>`;
+ for(let r=0;r<3;r++)for(let i=0;i<9;i++){const x=92+i*27+(r%2)*10,y=G(x,h*(1-r*.36))+6;if(x>318)continue;const a=(i*67+r*41)%180,p=`transform="translate(${x} ${y}) rotate(${a})" stroke="#2b1420" stroke-width="2.5"`;
+  if(x0=='Crispy')o.push(`<path ${p} fill="${i%2?'#ffc24d':'#b9620f'}" d="M-15 9L-3-14 16 7Z"/>`);
+  else if(x0=='Chunky'){if(i%2==r%2)o.push(`<rect ${p} x="-17" y="-14" width="34" height="28" rx="6" fill="${i%3?'#ffc24d':'#e2582f'}"/>`)}
+  else if(x0=='Chewy')o.push(`<path ${p} fill="none" style="stroke:#fff0b8;stroke-width:7;stroke-linecap:round" d="M-20 0Q-10-14 0 0T20 0"/>`);
+  else if(x0=='Fluffy')o.push(`<circle cx="${x}" cy="${y}" r="19" fill="${(i+r)%3?'#fffaf0':'#ffe7a6'}"/>`);
+  else if(x0=='Soft')o.push(`<ellipse cx="${x}" cy="${y}" rx="17" ry="12" fill="${i%2?'#ffc24d':'#ffdc8a'}"/>`);
+  else if(x0=='As usual')o.push(`<path ${p} fill="none" style="stroke:#ffe08a;stroke-width:10;stroke-linecap:round" d="M-10 5Q0-13 10 5"/>`)}
+ if(x0=='Smooth'||x0=='Creamy')o.push(`<path d="M120 147Q200 ${x0=='Smooth'?128:112} 280 145M160 147Q205 ${x0=='Smooth'?136:124} 245 146" fill="none" stroke="#ffe7a6" stroke-width="7" stroke-linecap="round"/>`);
+ for(let i=0;i<[0,0,0,2,4][S.spice+2];i++)o.push(`<path transform="translate(${140+i*38} ${G(140+i*38,h)-4}) rotate(${i*50-40})" d="M-14-4Q4-10 18 6Q0 8-14 4Z" fill="#c92a17" stroke="#2b1420" stroke-width="2"/>`);
+ const n=Math.min(S.serv,10),k=MULT[S.size],z=.82+k*.18,sm=Array.from({length:n},(_,i)=>{const w=Math.min(34,300/n),x=200+(i-(n-1)/2)*(w+4);return`<path d="M${x-w/2} 244h${w}q-2 ${w*.5} -${w/2} ${w*.5}t-${w/2} -${w*.5}Z" fill="#fff" stroke="#2b1420" stroke-width="2.5"/>`}).join('');
+ $('bowl').innerHTML=`<g transform="translate(200 226) scale(${z}) translate(-200 -226)"><g class="steam" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" opacity=".35"><path d="M165 52q-12-14 0-26t0-24M200 44q-12-14 0-26t0-22M235 52q-12-14 0-26t0-24"/></g>${mound}${o.join('')}<path d="M48 150H352Q344 226 250 226H150Q56 226 48 150Z" fill="#c92a17" stroke="#2b1420" stroke-width="4"/><path d="M290 152H350Q342 224 252 224Q292 206 290 152Z" fill="#8f1a0d"/><path d="M64 168Q74 200 104 212" fill="none" stroke="#ff9a80" stroke-width="7" stroke-linecap="round"/><path d="M48 150H352" stroke="#2b1420" stroke-width="7" stroke-linecap="round"/></g>${sm}`;
+ $('bowl').setAttribute('aria-label',`${t('bowl')}: ${t(S.tex)}, ${t('serv',S.serv)}, ${t(S.size)}`)}
+
+
+const idOf=a=>'b-'+a.replace(/[^\w-]/g,'-');
+const raw=(a,h,x='')=>`<button type="button" id="${esc(idOf(a))}" data-a="${esc(a)}" ${x}>${h}</button>`;
+const btn=(a,l,x='')=>raw(a,esc(l),x);
+const sq=(a,i,l,x='')=>raw(a,ln(i),`class="sq" title="${esc(l)}" aria-label="${esc(l)}" ${x}`);
+const tile=(a,i,l,on,c='',m='')=>raw(a,`<span class="${m}">${ic(i,c)}</span>${esc(l)}`,on==null?'':`aria-pressed="${!!on}"`);
+const group=(l,h,c='')=>`<fieldset><legend>${esc(t(l))}</legend><div class="tiles ${c}">${h}</div></fieldset>`;
+const pickSet=(k,o)=>Object.keys(o).map(v=>tile(`set:${k}:${v}`,o[v],t(v),S[k]==v)).join('');
+const H2=x=>`<h2 tabindex="-1" id="h">${esc(x)}</h2>`;
+const fold=(id,i,l,h)=>`<details id="${id}" ${seen[id]?'open':''}><summary>${ic(i)}${esc(l)}</summary>${h}</details>`;
+const list=(a,f=x=>esc(x))=>`<ul class="plain">${a.map(x=>`<li>${f(x)}</li>`).join('')}</ul>`;
+const clock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const diets=o=>Object.keys(o).map(d=>tile('diet:'+d,o[d][0],t(d),S.diet.includes(d),'',o[d][1]||'')).join('');
+const VIEW=[
+()=>`${H2(t('h0'))}<div class="tiles big">${PICK.map((p,i)=>tile('food:'+i,p,t('f'+i),pickOf(S.food)==i)).join('')}</div>
+ <div class="find">${ic('fry')}<input id="food" data-k="food" maxlength="120" value="${esc(S.food)}" placeholder="${esc(t('type'))}" aria-label="${esc(t('type'))}" autocomplete="off"></div>
+ ${fold('d-own','measure',t('own'),`<textarea id="own" data-k="own" maxlength="8000" rows="7" aria-label="${esc(t('own'))}" placeholder="${esc(t('ownp'))}">${esc(S.own)}</textarea>`)}`,
+()=>`${H2(t('h1'))}${group('quick',Object.keys(PRE).map(p=>tile('pre:'+p,PRE[p][0],t(p))).join(''))}${group('texture',pickSet('tex',TEX))}
+ <fieldset><legend>${esc(t('taste'))}</legend>${Object.keys(TASTE).map(k=>`<div class="sl">${ic(TASTE[k][1])}<label for="${k}">${esc(t(TASTE[k][0]))}</label><input type="range" id="${k}" min="-3" max="2" step="1" value="${S[k]}" aria-valuetext="${esc(t(LV[S[k]+3]))}"><span id="${k}v">${esc(t(LV[S[k]+3]))}</span></div>`).join('')}</fieldset>
+ ${group('tool',pickSet('equip',EQ))}${group('time',pickSet('time',TIME))}`,
+()=>`${H2(t('h2'))}<div class="row step">${btn('less','−',`aria-label="${esc(t('less'))}"`)}<input id="serv" type="number" min="1" max="50" inputmode="numeric" aria-label="${esc(t('p2'))}" value="${S.serv}">${btn('more','+',`aria-label="${esc(t('more'))}"`)}</div>
+ ${group('size',Object.keys(MULT).map((v,i)=>tile('set:size:'+v,'rice',t(v),S.size==v,'z'+i)).join(''),'big')}${group('units',pickSet('units',{'Grams and ml':'measure','Cups and ounces':'milk'}))}`,
+()=>`${H2(t('h3'))}${group('allergy',diets(ALL))}${group('diet',diets(DIET))}
+ <div><label class="lab" for="avoid">${esc(t('avoid'))}</label><input id="avoid" data-k="avoid" maxlength="300" value="${esc(S.avoid)}" placeholder="${esc(t('avoidp'))}"></div>
+ ${fold('d-notes','tip',t('notes'),`<textarea id="notes" data-k="notes" maxlength="800" aria-label="${esc(t('notes'))}" placeholder="${esc(t('notesp'))}">${esc(S.notes)}</textarea>`)}`,
+ingView,cookView];
+function warns(e){const r=rec(e),w=[r.warning,['Smooth','Soft'].includes(e.req.tex)&&t('swallow'),e.req.diet.some(d=>/free|Vegan|Halal/.test(d))&&t('label')].filter(Boolean);
+ return w.map(x=>`<div class="warn">${ic('warning')}<span>${esc(x)}</span></div>`).join('')}
+const langBar=e=>foreign(e)?`<div class="warn"><p>${esc(t('otherlang'))}</p>${btn('trans',t('translate'))}</div>`:'';
+function ingView(){const e=H[at],r=rec(e),d=ed(e),k=fac(r),c=e.tick||={};
+ return `<div class="bar"><div class="row">${sq('ver:-1','prev',t('older'),at<1?'disabled':'')}<span id="ver">${at+1} / ${H.length}</span>${sq('ver:1','next',t('newer'),at>=H.length-1?'disabled':'')}</div><div class="row">${sq('shop','cart',t('shop'))}${sq('copy','copy',t('copy'))}</div></div>
+ ${H2(r.title)}<div class="facts"><span>${ic('people')}${esc(t('serv',S.serv))}</span>${r.minutes?`<span>${ic('any')}${esc(t('minutes',r.minutes))}</span>`:''}${r.kcal?`<span>${ic('fire')}${esc(t('kcal',Math.round(r.kcal*MULT[S.size]/10)*10))}</span>`:''}</div>
+ ${langBar(e)}${stale()?`<div class="warn"><p>${esc(t('staleq'))}</p>${btn('fresh',t('rewrite'))}</div>`:''}${warns(e)}
+ <h3>${esc(t('have'))}</h3>
+ <ul class="ing">${r.ingredients.map((i,n)=>{const off=d.del.includes(n),sb=d.sub[n];return `<li class="${off||sb?'off':''}"><label><input type="checkbox" id="i${n}" ${c['i'+n]?'checked':''}>${ic(i.icon)}<span><b>${esc(i.item)}</b>${esc(amt(i,r))}${i.note?`<small>${esc(i.note)}</small>`:''}${i.swap?`<small class="sw">${esc(i.swap)}</small>`:''}</span></label>
+  <div class="row">${off||sb?sq('undo:'+n,'undo',`${t('undo')}: ${i.item}`):sq('swap:'+n,'swap',`${t('swap')}: ${i.item}`,`aria-expanded="${open==n}"`)+sq('del:'+n,'del',`${t('del')}: ${i.item}`)}</div>
+  ${sb?`<p class="ed">${ic(guess(sb))}${esc(t('instead',sb))}</p>`:''}${open==n&&!sb&&!off?`<form class="ed" data-f="sub:${n}">${i.alts.length?`<div class="tiles">${i.alts.map((a,j)=>tile(`alt:${n}:${j}`,guess(a),a)).join('')}</div>`:''}<div class="row"><input id="subin" maxlength="100" aria-label="${esc(t('subp'))}" placeholder="${esc(t('subp'))}"><button class="sq" aria-label="${esc(t('use'))}" title="${esc(t('use'))}">${ln('ok')}</button></div></form>`:''}</li>`}).join('')}
+ ${d.add.map((a,n)=>`<li><p>${ic(guess(a))}${esc(t('plus',a))}</p>${sq('unadd:'+n,'undo',`${t('undo')}: ${a}`)}</li>`).join('')}</ul>
+ <form class="row" data-f="add" style="margin:14px 0"><input id="addin" maxlength="100" aria-label="${esc(t('addp'))}" placeholder="${esc(t('addp'))}"><button class="sq" aria-label="${esc(t('add'))}" title="${esc(t('add'))}">${ln('add')}</button></form>
+ ${fold('d-other','mix',t('other'),`<input id="tweak" data-k="tweak" maxlength="300" value="${esc(S.tweak)}" aria-label="${esc(t('other'))}" placeholder="${esc(t('otherp'))}">`)}
+ ${r.changes.length?fold('d-chg','eyes',t('changes'),list(r.changes,c=>`<b>${esc(c.what)}</b>${esc(c.why)}`)):''}
+ ${Math.abs(k-1)>.01?fold('d-info','tip',t('info'),`<p>${esc(t('scaled',r.servings))}${k>=1.9?' '+esc(t('big')):k<=.6?' '+esc(t('small')):''}</p>`):''}`}
+const pics=(a,r)=>`<ul class="pics">${a.map(i=>`<li>${ic(i.icon)}<b>${esc(amt(i,r))}</b>${esc(i.item)}</li>`).join('')}</ul>`;
+function cookView(){const e=H[at],r=rec(e),n=r.steps.length,c=e.step=Math.min(Math.max(e.step|0,0),n+1),s=r.steps[c-1],k=fac(r);
+ const top=`<div id="run"></div><div class="dots" role="img" aria-label="${esc(t('step',Math.min(c,n),n))}">${r.steps.map((_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</div>${langBar(e)}`;
+ if(!c)return top+H2(t('ready'))+`<h3>${esc(r.title)}</h3>${pics(r.ingredients,r)}${r.tools.length?`<h3>${esc(t('tools'))}</h3><ul class="chips">${r.tools.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${warns(e)}${r.tips.length?`<div style="margin-top:16px">${fold('d-tips','tip',t('tips'),list(r.tips))}</div>`:''}`;
+ if(c>n)return top+`<div class="act"><div>${ic('party')}</div><div>${H2(t('done'))}<p class="do">${esc(r.title)}</p></div></div>${r.storage?`<div class="cards"><div>${ic('chill')}<p><b>${esc(t('store'))}</b>${esc(r.storage)}</p></div></div>`:''}<div class="row" style="margin-top:22px">${btn('cook0',t('again'))}${btn('new',t('newf'))}</div>`;
+ const u=s.uses.map(x=>r.ingredients[x.i]&&{...r.ingredients[x.i],qty:x.qty||r.ingredients[x.i].qty}).filter(Boolean);
+ return top+`<div class="act"><div>${ic(s.icon)}</div><div>${H2(`${c}. ${s.title||t('stepn',c)}`)}<p class="do">${esc(s.text)}</p></div></div>
+ ${s.minutes?`<div class="time"><b>${ic('wait')}${clock(Math.round(s.minutes*60))}</b>${btn('timer',t('timer'))}${Math.abs(k-1)>.3?`<p class="note">${esc(t('byeye'))}</p>`:''}</div>`:''}
+ ${u.length?`<div style="margin-top:18px">${pics(u,r)}</div>`:''}
+ <div class="cards">${s.look?`<div>${ic('eyes')}<p><b>${esc(t('look'))}</b>${esc(s.look)}</p></div>`:''}${s.help?`<div>${ic('help')}<p><b>${esc(t('fix'))}</b>${esc(s.help)}</p></div>`:''}</div>
+ <div style="margin-top:18px">${fold('d-ask','tip',t('ask'),`<div class="row">${['q1','q2','q3'].map(q=>btn('q:'+q,t(q),asking?'disabled':'')).join('')}</div>
+ <form class="row" data-f="ask"><input id="ask" maxlength="300" value="${esc(askQ)}" aria-label="${esc(t('askp'))}" placeholder="${esc(t('askp'))}"><button class="sq" aria-label="${esc(t('ask'))}" title="${esc(t('ask'))}" ${asking?'disabled':''}>${ln('ask')}</button></form><p id="ans" aria-live="polite" class="${ans?'warn':''}">${esc(ans)}</p>`)}</div>`}
+function nextBtn(){const e=H[at],n=e?.recipe.steps.length;
+ const [l,i]=busy?['stop','stop']:P<3?['next','next']:P==3?(stale()?['get','ok']:['next','next']):P==4?(edited(e)?['update','swap']:['cook','next']):!e.step?['start','play']:e.step==n?['finish','ok']:['next','next'];
+ $('next').innerHTML=esc(t(l))+ln(i);$('next').hidden=P==5&&!busy&&e?.step>n}
+function draw(top){
+ const f=document.activeElement?.id;
+ if(P>3&&!H[at]&&!busy)P=3;
+ document.documentElement.lang=LANG[lang][1];$('app').textContent=t('app');
+ $('lang').setAttribute('aria-label',t('lang'));$('lang').innerHTML=Object.keys(LANG).map(l=>btn('lang:'+l,LANG[l][0],`aria-pressed="${l==lang}" aria-label="${LANG[l][3]}" lang="${LANG[l][1]}" ${busy?'disabled':''}`)).join('');
+ $('nav').innerHTML=PG.map(([h,i],n)=>`<button type="button" id="n${n}" data-a="pg:${n}" class="${n<P?'did':''}" ${n==P?'aria-current="step"':''} aria-label="${esc(t('page',n+1,t('p'+n)))}" ${n>3&&!H[at]?'disabled':''}>${ic(i)}<span>${esc(t('p'+n))}</span></button>`).join('');
+ const w=!!busy;$('page').className=P>3&&!w?'sheet':'';$('main').className=P<4||w?'two':'';document.body.classList.toggle('busy',w);
+ $('page').innerHTML=w?H2(t(job)+'…'):VIEW[P]();
+ $('back').hidden=!P;$('back').innerHTML=ln('prev');$('back').title=t('back');$('back').setAttribute('aria-label',t('back'));nextBtn();
+ pic();tick();save();
+ try{if(location.hash.slice(1)!=PG[P][0])history[top?'pushState':'replaceState'](null,'','#'+PG[P][0])}catch{}
+ if(top){scrollTo(0,0);$('h')?.focus({preventScroll:true})}else if(f&&document.activeElement?.id!=f)$(f)?.focus({preventScroll:true})}
+const say=m=>{$('msg').textContent=m;$('msg').hidden=!m};
+function to(p){say('');if(p>0&&!S.food.trim()&&!S.own.trim()){P=0;draw(1);say(t('need'));return}P=p;open=-1;draw(1)}
+const arr=x=>Array.isArray(x)?x:[],str=x=>typeof x=='string'?x:x==null?'':String(x),pos=x=>+x>0&&isFinite(+x)?+x:null;
+function clean(j,req){
+ if(j?.error)throw{own:str(j.error)};
+ const r={title:str(j?.title)||req.food,summary:str(j?.summary),minutes:Math.round(pos(j?.minutes)||0),servings:pos(j?.servings)||req.serv,kcal:pos(j?.kcal),warning:str(j?.warning),storage:str(j?.storage),
+  ingredients:arr(j?.ingredients).map(i=>({qty:pos(i?.qty),unit:str(i?.unit),item:str(i?.item),icon:FOODI.includes(i?.icon)?i.icon:guess(str(i?.item)),note:str(i?.note),swap:str(i?.swap),alts:arr(i?.alts).map(str).filter(Boolean).slice(0,3)})),
+  steps:arr(j?.steps).map(s=>typeof s=='string'?{text:s}:s||{}).map(s=>({title:str(s.title),text:str(s.text),icon:ACTI.includes(s.icon)?s.icon:'fry',minutes:pos(s.minutes),look:str(s.look),help:str(s.help),uses:arr(s.uses).map(u=>({i:+u?.i,qty:pos(u?.qty)}))})).filter(s=>s.text),
+  changes:arr(j?.changes).map(c=>({what:str(c?.what??c),why:str(c?.why)})),tips:arr(j?.tips).map(str).filter(Boolean),tools:arr(j?.tools).map(str).filter(Boolean)};
+ if(!r.ingredients.length||!r.steps.length||r.ingredients.some(i=>!i.item))throw{own:t('partial')};return r}
+const fail=(e,x)=>e?.own||({busy:t('rate'),day:t('day'),setup:t('off')})[e?.code]||t(x);
+// Asks this website's own server function, which holds the AI key.
+async function api(data,signal){
+ const r=await fetch('/api/ask',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({...data,lang})});
+ const j=await r.json().catch(()=>null);
+ if(!r.ok)throw{code:j?.error||({429:'busy',404:'setup'})[r.status]};
+ return j}
+// One request at a time: shows the waiting page, then hands the answer to done(). On failure nothing is lost.
+async function work(name,ask,page,done){
+ const from=P,ac=busy=new AbortController();job=name;say('');P=page;draw(1);let m='',ok=0;
+ try{const j=await api(ask,ac.signal);
+  if(ac.signal.aborted)throw 0;m=done(j)||'';ok=1;
+ }catch(e){m=ac.signal.aborted?t('stopped'):fail(e,'failed')}
+ busy=null;if(!ok)P=from;draw(1);say(m)}
+function run(ch){const req=structuredClone(S),l=lang,c=H[at],same=c&&foodKey(c.req.food)==foodKey(req.food)&&c.req.own==req.own;req.tweak='';
+ const p={kind:'recipe',req,base:same?rec(c):null,changes:ch||null};
+ work('wait',p,4,j=>{const r=clean(j,req);H.push({req,lang:l,recipe:r});H=H.slice(-12);at=H.length-1;open=-1;if(ch){S.tweak='';return t('updated')}})}
+function trans(){const e=H[at],r=e.recipe,l=lang;
+ work('trans',{kind:'translate',recipe:r},P,j=>{const x=clean(j,e.req);
+  if(x.ingredients.length!=r.ingredients.length||x.steps.length!=r.steps.length)throw{own:t('partial')};
+  // Numbers and pictures always come from the original, so a translation cannot change an amount.
+  x.ingredients.forEach((i,n)=>{i.qty=r.ingredients[n].qty;i.icon=r.ingredients[n].icon});x.steps.forEach((s,n)=>{const o=r.steps[n];s.minutes=o.minutes;s.uses=o.uses;s.icon=o.icon});
+  Object.assign(x,{servings:r.servings,kcal:r.kcal,minutes:r.minutes});(e.tr||={})[l]=x})}
+async function help(q){
+ if(asking||!q.trim())return;const e=H[at],r=rec(e),c=e.step,mine=asking=new AbortController();askQ=q;ans=t('think');draw();
+ const show=x=>{if(asking!=mine)return;ans=x;if($('ans')){$('ans').textContent=x;$('ans').className='warn'}};
+ try{const a=await api({kind:'help',recipe:r,step:c,question:q,serv:S.serv,size:S.size,diet:e.req.diet,avoid:e.req.avoid},mine.signal);if(!str(a?.answer))throw 0;show(str(a.answer))}
+ catch(x){show(fail(x,'failed'))}
+ if(asking==mine){asking=null;askQ='';draw()}}
+const quiet=()=>{asking?.abort();asking=null;ans='';askQ='';seen['d-ask']=0};
+function beep(){try{for(let i=0;i<3;i++){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*.5);o.stop(ctx.currentTime+i*.5+.25)}}catch{}}
+function tick(){const b=$('run');if(!b)return;if(!T){if(b.innerHTML)b.innerHTML='';return}
+ const l=Math.ceil((T.end-Date.now())/1000);if(l<=0&&!T.rang){T.rang=1;beep();save()}
+ if(!b.firstChild)b.innerHTML='<span role="timer"></span>'+btn('tstop',t('tclear'));
+ b.firstChild.textContent=`${T.name}: ${l>0?clock(l):t('tup')}`}
+setInterval(tick,500);
+const setN=n=>{S.serv=Math.min(50,Math.max(1,Math.round(n)||1))};
+async function clip(x){let m='copied';try{await navigator.clipboard.writeText(x)}catch{m='nocopy'}say(t(m));scrollTo({top:0});setTimeout(()=>{if($('msg').textContent==t(m))say('')},2500)}
+const line=(i,r)=>`- ${(i.item+' '+amt(i,r)).trim()}`;
+const ACT={
+ lang(l){const i=pickOf(S.food);lang=l;if(i>=0)S.food=t('f'+i);quiet();say('');draw()},
+ back(){if(busy)return busy.abort();if(P==5&&H[at].step>0){quiet();H[at].step--;draw(1)}else to(P-1)},
+ next(){if(busy)return busy.abort();
+  if(P<3)to(P+1);
+  else if(P==3){if(!S.food.trim()&&!S.own.trim())to(1);else stale()?run():to(4)}
+  else if(P==4){const e=H[at],r=rec(e),d=ed(e);if(!edited(e))return to(5);
+   run({remove:d.del.map(n=>r.ingredients[n].item),replace:Object.entries(d.sub).map(([n,v])=>({from:r.ingredients[n].item,to:v})),add:d.add,other:S.tweak.trim()})}
+  else{quiet();H[at].step=(H[at].step|0)+1;draw(1)}},
+ pg(i){if(!busy){quiet();to(+i)}},
+ food(i){S.food=t('f'+i);S.own='';say('');draw()},
+ pre(v){Object.assign(S,PRE[v][1]);draw()},
+ set(k,v){S[k]=v;draw()},
+ diet(v){S.diet=S.diet.includes(v)?S.diet.filter(x=>x!=v):[...S.diet,v];draw()},
+ less(){setN(S.serv-1);draw()},more(){setN(S.serv+1);draw()},
+ ver(n){at+=+n;open=-1;quiet();S={...DEF,...structuredClone(H[at].req),serv:S.serv,size:S.size};const i=pickOf(S.food);if(i>=0)S.food=t('f'+i);say('');draw()},
+ fresh(){run()},trans(){trans()},
+ swap(n){open=open==n?-1:+n;draw()},
+ alt(n,j){const a=rec(H[at]).ingredients[n].alts[j];ed(H[at]).sub[n]=a;open=-1;draw()},
+ del(n){ed(H[at]).del.push(+n);open=-1;draw()},
+ undo(n){const d=ed(H[at]);delete d.sub[n];d.del=d.del.filter(x=>x!=n);draw()},
+ unadd(n){ed(H[at]).add.splice(n,1);draw()},
+ timer(){const e=H[at],s=rec(e).steps[e.step-1];try{ctx||=new AudioContext();ctx.resume()}catch{}T={end:Date.now()+s.minutes*6e4,name:s.title||t('stepn',e.step)};draw()},
+ tstop(){T=null;draw()},
+ q(k){help(t(k))},cook0(){H[at].step=0;draw(1)},
+ new(){S={...DEF,diet:S.diet,avoid:S.avoid,serv:S.serv,size:S.size,units:S.units};to(0)},
+ shop(){const e=H[at],r=rec(e),d=ed(e);clip([t('shopt',r.title),...r.ingredients.map((i,n)=>d.del.includes(n)||e.tick?.['i'+n]&&!d.sub[n]?'':d.sub[n]?`- ${d.sub[n]} (${t('insteadof',i.item)})`:line(i,r)).filter(Boolean),...d.add.map(a=>'- '+a)].join('\n'))},
+ copy(){const e=H[at],r=rec(e);clip([r.title,[t('serv',S.serv),t(S.size),r.minutes?t('minutes',r.minutes):''].filter(Boolean).join(', '),...(r.warning?[r.warning]:[]),'',t('p4'),...r.ingredients.map(i=>line(i,r)+(i.note?` (${i.note})`:'')),'',t('p5'),...r.steps.map((s,n)=>`${n+1}. ${s.text} ${s.look}`.trim()),...(r.tips.length?['',t('tips'),...r.tips.map(x=>'- '+x)]:[])].join('\n'))}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...x]=b.dataset.a.split(':');ACT[a](...x)});
+document.addEventListener('toggle',e=>{if(e.target.tagName=='DETAILS'&&e.target.isConnected)seen[e.target.id]=e.target.open},true);
+document.addEventListener('submit',e=>{e.preventDefault();const[f,n]=(e.target.dataset.f||'').split(':'),d=H[at]&&ed(H[at]);
+ if(f=='sub'){const v=$('subin').value.trim();if(v){d.sub[n]=v;open=-1;draw()}}
+ if(f=='add'){const v=$('addin').value.trim();if(v){d.add.push(v);draw()}}
+ if(f=='ask')help($('ask').value)});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='food'&&!e.isComposing){e.preventDefault();ACT.next()}});
+document.addEventListener('input',e=>{const x=e.target;if(x.dataset.k){S[x.dataset.k]=x.value;say('');nextBtn();if(x.id=='food')PICK.forEach((_,i)=>$('b-food-'+i).setAttribute('aria-pressed',pickOf(S.food)==i))}
+ else if(x.id in TASTE){S[x.id]=+x.value;const l=t(LV[S[x.id]+3]);$(x.id+'v').textContent=l;x.setAttribute('aria-valuetext',l);pic()}
+ else if(x.id=='serv'){if(+x.value>=1){setN(+x.value);pic()}}
+ else if(x.id=='ask')askQ=x.value;
+ else if(x.type=='checkbox')(H[at].tick||={})[x.id]=x.checked;
+ save()});
+document.addEventListener('focusout',e=>{if(e.target.id=='serv')e.target.value=S.serv});
+addEventListener('hashchange',()=>{const i=PG.findIndex(p=>p[0]==location.hash.slice(1));if(i>=0&&i!=P&&!busy){quiet();to(i)}});
+function start(){let o=null,h=PG.findIndex(p=>p[0]==location.hash.slice(1));
+ try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o?.S){S={...DEF,...o.S};lang=Object.hasOwn(LANG,o.lang)?o.lang:'zh';H=arr(o.H).filter(x=>!x.ex).map(x=>({...x,recipe:clean(x.recipe,x.req)}));at=Math.min(Math.max(o.at|0,0),Math.max(H.length-1,0));P=o.P|0;T=o.T||null}
+ seen={'d-own':!!S.own,'d-notes':!!S.notes,'d-other':!!S.tweak};
+ if(h>=0)P=h;if(P>0&&!S.food.trim()&&!S.own.trim())P=0;draw()}
+start();
+}</script></body></html>
