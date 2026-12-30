@@ -148,7 +148,8 @@ const TEXT={
 "f5": "Noodle soup",
 "f6": "Dumplings",
 "f7": "Pancakes",
-"day": "Today's limit is reached. Please come back tomorrow."
+"day": "Today's limit is reached. Please come back tomorrow.",
+"finding": "Finding textures…"
 },
 "zh": {
 "app": "食谱改造",
@@ -298,7 +299,8 @@ const TEXT={
 "f5": "汤面",
 "f6": "饺子",
 "f7": "松饼",
-"day": "今天的次数已用完，请明天再来。"
+"day": "今天的次数已用完，请明天再来。",
+"finding": "正在寻找合适的口感…"
 },
 "tw": {
 "app": "食譜改造",
@@ -448,6 +450,7 @@ const TEXT={
 "f5": "湯麵",
 "f6": "餃子",
 "f7": "鬆餅",
-"day": "今天的次數已用完，請明天再來。"
+"day": "今天的次數已用完，請明天再來。",
+"finding": "正在尋找合適的口感…"
 }
 };
