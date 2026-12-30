@@ -2,11 +2,12 @@
 // Settings (in Netlify: Project configuration, Environment variables):
 //   GEMINI_API_KEY  required
 //   GEMINI_MODEL    optional, default gemini-3.5-flash-lite
+//   GEMINI_BACKUP_MODEL  optional, used when the first is busy, default gemini-3.1-flash-lite
 //   DAILY_LIMIT     optional, AI requests per day for the whole website, default 200
 import {getStore} from '@netlify/blobs';
 
 // Netlify enforces this per visitor before the code runs.
-export const config={path:'/api/ask',method:'POST',rateLimit:{windowLimit:10,windowSize:60,aggregateBy:['ip','domain']}};
+export const config={path:'/api/ask',method:'POST',rateLimit:{windowLimit:20,windowSize:60,aggregateBy:['ip','domain']}};
 
 const LANG={zh:'Simplified Chinese (简体中文)',tw:'Traditional Chinese as used in Taiwan (繁體中文)',en:'English'};
 const FOODI=['rice','meat','chicken','bacon','fish','shrimp','crab','squid','egg','tofu','milk','cream','cheese','butter','bread','flour','noodles','pasta','tomato','potato','carrot','onion','garlic','ginger','mushroom','pepper','chili','greens','broccoli','corn','cucumber','eggplant','peas','beans','nuts','lemon','apple','banana','coconut','pineapple','avocado','honey','sugar','salt','spice','herbs','oil','sauce','water','other'];
@@ -72,10 +73,30 @@ async function overDaily(){
   if(n>=max)return true;await store.set(day,String(n+1));return false}
  catch(e){console.error('Daily counter unavailable:',e.message);return false}}
 
-async function gemini(prompt,model){
- return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:AbortSignal.timeout(50000),
+const goodRecipe=d=>!!d?.error||(Array.isArray(d?.ingredients)&&d.ingredients.length>0&&d.ingredients.every(x=>x?.item)&&Array.isArray(d.steps)&&d.steps.length>0);
+
+// One try with one model. Throws {code}: busy (its limit is reached), setup (key problem) or ai (anything that may pass on a new try).
+async function tryOnce(prompt,model,ms,good){
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:AbortSignal.timeout(ms),
   headers:{'content-type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
-  body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:16000}})})}
+  body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:16000}})});
+ if(!r.ok){const why=await r.text();throw{code:r.status==429?'busy':[401,403].includes(r.status)||/API_KEY_INVALID/.test(why)?'setup':'ai',message:`${r.status} ${why.replace(/\s+/g,' ').slice(0,300)}`}}
+ const d=await r.json(),out=(d.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
+ let j;try{j=JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1))}catch{}
+ if(!j||!good(j))throw{code:'ai',message:`incomplete answer, finish reason ${d.candidates?.[0]?.finishReason||d.promptFeedback?.blockReason||'unknown'}`};
+ return j}
+
+// The AI is often too busy for a moment, so try again, then with the backup model. Stops starting new tries
+// after `limit` ms, because Netlify ends a function at about 60 seconds.
+async function answer(prompt,good,ms,limit){
+ const main=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',backup=process.env.GEMINI_BACKUP_MODEL||'gemini-3.1-flash-lite',begun=Date.now();let last;
+ for(const model of [main,backup,main]){
+  if(last&&Date.now()-begun>limit)break;
+  if(last)await new Promise(done=>setTimeout(done,700));
+  const at=Date.now();
+  try{return await tryOnce(prompt,model,ms,good)}
+  catch(e){console.error(`${model} failed after ${Date.now()-at} ms:`,e.message);if(e.code=='setup')throw e;if(!(last?.code=='busy'))last={code:e.code=='busy'?'busy':'ai'}}}
+ throw last}
 
 export default async function ask(request){
  if(request.method!='POST')return reply(405,{error:'method'});
@@ -90,9 +111,7 @@ export default async function ask(request){
  else if(b?.kind=='help'&&small(b.recipe,25000)&&text(b.question,300).trim())prompt=helpPrompt(b,lang);
  else return reply(400,{error:'bad'});
  if(await overDaily())return reply(429,{error:'day'});
- try{const r=await gemini(prompt,process.env.GEMINI_MODEL||'gemini-3.5-flash-lite');
-  if(!r.ok){const why=await r.text();console.error('Gemini answered',r.status,why.slice(0,400));return r.status==429?reply(429,{error:'busy'}):reply(502,{error:[401,403].includes(r.status)||/API_KEY_INVALID/.test(why)?'setup':'ai'})}
-  const d=await r.json(),out=(d.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-  return reply(200,JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1)))}
- catch(e){console.error('Request failed:',e.message);return reply(502,{error:'ai'})}
+ const quick=b.kind=='textures',good=b.kind=='recipe'?goodRecipe:b.kind=='translate'?d=>goodRecipe(d)&&d.ingredients?.length==b.recipe.ingredients?.length&&d.steps?.length==b.recipe.steps?.length:quick?d=>Array.isArray(d.textures):d=>!!d.answer;
+ try{return reply(200,await answer(prompt,good,quick?6000:28000,quick?5000:25000))}
+ catch(e){return reply(e?.code=='busy'?429:502,{error:e?.code||'ai'})}
 }

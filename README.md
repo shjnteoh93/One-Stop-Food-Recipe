@@ -23,9 +23,9 @@ Every change pushed to this repository updates the website by itself.
 ## Cost and limits
 
 - While your Google project has no billing set up, Google stops at its free limit instead of charging you. If you turn billing on, set a budget first.
-- Each visitor can make about 10 requests a minute. The whole site stops at about 200 a day. Change that with an environment variable called `DAILY_LIMIT`.
+- Each visitor can make about 20 requests a minute. The whole site stops at about 200 a day. Change that with an environment variable called `DAILY_LIMIT`.
 - Typing a food uses one extra request, to find textures that suit it. The ready-made foods do not.
-- To use another Gemini model, set `GEMINI_MODEL`. The default is `gemini-3.5-flash-lite`.
+- To use another Gemini model, set `GEMINI_MODEL`. The default is `gemini-3.5-flash-lite`. When it is busy, the site tries again by itself, then uses `GEMINI_BACKUP_MODEL`, by default `gemini-3.1-flash-lite`.
 - On the free tier Google may use what people type to improve its products. Tell visitors not to enter private details.
 
 ## If recipes do not appear

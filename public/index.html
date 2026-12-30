@@ -125,7 +125,7 @@ const fitTex=()=>{if(!finding&&!suits().includes(S.tex))S.tex='As usual'};
 const texBox=()=>`<legend>${esc(t('texture'))}: ${esc(foodName())}</legend>${finding?`<p class="find-tex" role="status">${ic('mix')}${esc(t('finding'))}</p>`:`<div class="tiles big">${suits().map((n,i)=>tile('tex:'+i,TEX[texLike(n)]||'plate',texName(n),S.tex==n)).join('')}</div>`}`;
 async function findTex(){
  const k=aiKey();if(!k||FIT[k]||missed[k]||finding==k)return;finding=k;
- let a=[];try{const j=await api({kind:'textures',food:foodName()},AbortSignal.timeout(12000)),seenT=new Set(['as usual']);
+ let a=[];try{const j=await api({kind:'textures',food:foodName()},AbortSignal.timeout(14000)),seenT=new Set(['as usual']);
   a=arr(j?.textures).map(x=>({en:str(x?.en).trim().slice(0,60),zh:str(x?.zh).trim().slice(0,30),tw:str(x?.tw).trim().slice(0,30),like:Object.hasOwn(TEX,x?.like)&&x.like!='As usual'?x.like:'Soft'})).filter(x=>x.en&&x.zh&&x.tw&&!seenT.has(x.en.toLowerCase())&&seenT.add(x.en.toLowerCase())).slice(0,7)}catch{}
  if(a.length>1){FIT[k]=a;const all=Object.keys(FIT);if(all.length>40)delete FIT[all[0]]}else missed[k]=1;
  if(finding!=k)return;finding='';if(aiKey()==k)fitTex();if($('texbox')){$('texbox').innerHTML=texBox();pic()}save()}
@@ -248,16 +248,19 @@ function clean(j,req){
   changes:arr(j?.changes).map(c=>({what:str(c?.what??c),why:str(c?.why)})),tips:arr(j?.tips).map(str).filter(Boolean),tools:arr(j?.tools).map(str).filter(Boolean)};
  if(!r.ingredients.length||!r.steps.length||r.ingredients.some(i=>!i.item))throw{own:t('partial')};return r}
 const fail=(e,x)=>e?.own||({busy:t('rate'),day:t('day'),setup:t('off')})[e?.code]||t(x);
-// Asks this website's own server function, which holds the AI key.
-async function api(data,signal){
- const r=await fetch('/api/ask',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({...data,lang})});
- const j=await r.json().catch(()=>null);
- if(!r.ok)throw{code:j?.error||({429:'busy',404:'setup'})[r.status]};
- return j}
+// Asks this website's own server function, which holds the AI key. The server retries by itself; if it still
+// fails or the connection drops, this asks again up to `again` times, calling onRetry first.
+async function api(data,signal,again=0,onRetry){
+ for(let n=0;;n++){let code='ai';
+  try{const r=await fetch('/api/ask',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({...data,lang})}),j=await r.json().catch(()=>null);
+   if(r.ok&&j)return j;
+   code=j?.error||({429:'busy',404:'setup'})[r.status]||'ai'}catch(e){if(signal.aborted)throw e}
+  if(code!='ai'||n>=again)throw{code};
+  onRetry?.();await new Promise(done=>setTimeout(done,1500*(n+1)));if(signal.aborted)throw{code}}}
 // One request at a time: shows the waiting page, then hands the answer to done(). On failure nothing is lost.
 async function work(name,ask,page,done){
  const from=P,ac=busy=new AbortController();job=name;say('');P=page;draw(1);let m='',ok=0;
- try{const j=await api(ask,ac.signal);
+ try{const j=await api(ask,ac.signal,2,()=>say(t('retry')));
   if(ac.signal.aborted)throw 0;m=done(j)||'';ok=1;
  }catch(e){m=ac.signal.aborted?t('stopped'):fail(e,'failed')}
  busy=null;if(!ok)P=from;draw(1);say(m)}
@@ -273,7 +276,7 @@ function trans(){const e=H[at],r=e.recipe,l=lang;
 async function help(q){
  if(asking||!q.trim())return;const e=H[at],r=rec(e),c=e.step,mine=asking=new AbortController();askQ=q;ans=t('think');draw();
  const show=x=>{if(asking!=mine)return;ans=x;if($('ans')){$('ans').textContent=x;$('ans').className='warn'}};
- try{const a=await api({kind:'help',recipe:r,step:c,question:q,serv:S.serv,size:S.size},mine.signal);if(!str(a?.answer))throw 0;show(str(a.answer))}
+ try{const a=await api({kind:'help',recipe:r,step:c,question:q,serv:S.serv,size:S.size},mine.signal,1);if(!str(a?.answer))throw 0;show(str(a.answer))}
  catch(x){show(fail(x,'failed'))}
  if(asking==mine){asking=null;askQ='';draw()}}
 const quiet=()=>{asking?.abort();asking=null;ans='';askQ='';seen['d-ask']=0};

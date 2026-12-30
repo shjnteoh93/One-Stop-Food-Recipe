@@ -149,7 +149,8 @@ const TEXT={
 "f6": "Dumplings",
 "f7": "Pancakes",
 "day": "Today's limit is reached. Please come back tomorrow.",
-"finding": "Finding textures…"
+"finding": "Finding textures…",
+"retry": "The AI is busy. Trying again…"
 },
 "zh": {
 "app": "食谱改造",
@@ -300,7 +301,8 @@ const TEXT={
 "f6": "饺子",
 "f7": "松饼",
 "day": "今天的次数已用完，请明天再来。",
-"finding": "正在寻找合适的口感…"
+"finding": "正在寻找合适的口感…",
+"retry": "AI 正忙，正在自动重试…"
 },
 "tw": {
 "app": "食譜改造",
@@ -451,6 +453,7 @@ const TEXT={
 "f6": "餃子",
 "f7": "鬆餅",
 "day": "今天的次數已用完，請明天再來。",
-"finding": "正在尋找合適的口感…"
+"finding": "正在尋找合適的口感…",
+"retry": "AI 正忙，正在自動重試…"
 }
 };
