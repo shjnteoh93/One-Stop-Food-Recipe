@@ -39,7 +39,7 @@ Rules:
 - Ingredient icon: the closest of ${FOODI.join(', ')}. Step icon: the main action, one of ${ACTI.join(', ')} (water is washing or soaking, salt is seasoning, plate is serving).
 - Each step is one clear action. title: 2 to 4 words. text: one or two short sentences, at most 25 words, keeping any temperature and time. minutes: the time to set on a timer, or null. look: at most 12 words on what to see, smell or feel when it is right. help: at most 15 words, the likeliest mistake and its fix. uses: the ingredients used in that step, where i is the position in the ingredients list counting from 0 and qty is the amount used in that step, in that ingredient's unit.
 - Never cut safety to be brief: give safe cooking temperatures (°C) or clear doneness signs for meat, fish, eggs and reheated rice, and safe storage advice in one sentence.
-- If settings or requested changes conflict or cannot be fully met, do the closest thing and say so in warning. Otherwise warning is "".
+- If settings or requested changes conflict or cannot be fully met, do the closest thing and say so in warning. Otherwise warning is "". Never put cooking advice in warning; it belongs in the steps or tips. Make sure every tip is right for this dish: for example, shortcrust and tart doughs are mixed only until they come together, not kneaded.
 - In swap, say in at most 6 words what was replaced or added, compared with the usual dish or their own recipe. Use "" if unchanged.
 - 2 to 5 short changes, up to 3 short tips.
 - ${words(lang)}

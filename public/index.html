@@ -70,10 +70,12 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;padding:0;acce
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px}.cards>div{background:var(--soft);border-radius:14px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}.cards b{display:block}
 #run:not(:empty){position:sticky;top:8px;z-index:3;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}#run button{border-color:currentColor;flex:none}
 #ans{white-space:pre-wrap;display:block}
-.foot{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);z-index:2}.foot>div{display:flex;gap:10px;padding-block:10px}.foot button{min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px}
+.foot{padding-bottom:58px;position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);z-index:2}.foot>div{display:flex;gap:10px;padding-block:10px}.foot button{min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px}
 .foot [hidden],[hidden]{display:none!important}
 .busy .steam{animation:up 1.2s ease-in-out infinite alternate}@keyframes up{to{transform:translateY(-8px)}}
 @media(max-width:860px){nav button{font-size:14px;gap:4px}nav svg.i{font-size:24px}}
+/* The strip under the buttons is where Netlify puts its badge, bottom right. Wide screens have room beside the buttons. */
+@media(min-width:1480px){.foot{padding-bottom:0}}
 @media(max-width:680px){nav svg.i{font-size:28px}main.two{grid-template-columns:minmax(0,1fr);gap:12px}#bowl{max-height:130px;order:-1}#msg{order:-2}nav button{justify-content:center}nav button span{display:none}main{padding-top:14px}#page.sheet{margin-inline:-6px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles button{font-size:13px;padding-inline:1px}.act{grid-template-columns:minmax(0,1fr);justify-items:start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
