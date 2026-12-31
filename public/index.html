@@ -37,6 +37,7 @@ fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:700;padding:0;margi
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .tiles button{display:grid;justify-items:center;align-content:center;gap:4px;padding:10px 4px 8px;line-height:1.2;font-size:15px;min-height:88px;background:var(--sheet);border-color:transparent}
 .tiles button[aria-pressed=true]{background:var(--red);color:var(--onred);border-color:var(--ink)}
+.dish-is{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-weight:600}.dish-is svg.i{font-size:24px;flex:none}
 .find-tex{display:flex;align-items:center;gap:12px;min-height:112px;font-weight:600}.find-tex svg.i{font-size:48px;animation:up .7s ease-in-out infinite alternate}
 .tiles.big svg.i{font-size:54px}.tiles.big button{min-height:112px}
 .no,.dn{position:relative}.no::after{content:"";position:absolute;inset:18px -4px auto;height:5px;border-radius:3px;background:#c92a17;box-shadow:0 0 0 2px #fff;transform:rotate(-45deg)}
@@ -96,6 +97,7 @@ const PICK=['rice','tomato','meat','tofu','curry','noodles','dumpling','pancakes
 const TEX={'As usual':'plate',Smooth:'mix',Soft:'custard',Creamy:'cream',Chunky:'boil',Chewy:'pasta',Crispy:'fries',Fluffy:'bread'};
 // Textures that suit each food. The first pattern that matches what the person chose or typed wins; no match shows them all.
 const SUITS=[
+ ['Crispy Soft Chewy Chunky','黄梨[饼挞酥]|黃梨[餅撻酥]|凤梨酥|鳳梨酥|pineapple tart|tart nenas|kuih|kueh|蜂窝饼|蜂窩餅|番婆饼|番婆餅'],
  ['Soft Smooth Creamy Chunky','porridge|congee|oat|粥|bubur'],
  ['Crispy Chewy Soft Smooth','dumpling|wonton|gyoza|spring roll|饺|餃|馄饨|餛飩|云吞|雲吞|春卷|锅贴|鍋貼'],
  ['Fluffy Soft Crispy Chewy','pancake|waffle|bread|bun|cake|muffin|toast|pizza|roti|饼|餅|面包|麵包|包子|馒头|饅頭|蛋糕|吐司|披萨|披薩'],
@@ -115,20 +117,23 @@ const foodName=()=>S.food.trim()||S.own.trim().split('\n')[0].slice(0,40);
 const listed=()=>SUITS.find(x=>x[1].test(foodName()))?.[0]||Object.keys(TEX);
 // For a typed food the AI names textures that fit that exact dish, in all three languages, and says which
 // built-in one (like) each resembles, for its picture. They are kept, so each food is asked about once.
-let FIT={},finding='',missed={};
+// DISH holds which dish the AI took each typed name to mean. It is shown, and sent along with the recipe request.
+let FIT={},DISH={},finding='',missed={};
 const aiKey=()=>pickOf(S.food)<0?foodName().toLowerCase().slice(0,120):'';
 const suits=()=>{const a=FIT[aiKey()];return a?['As usual',...a.map(x=>x.en)]:listed()};
 const custom=n=>Object.hasOwn(TEX,n)?null:Object.values(FIT).flat().find(x=>x.en==n);
 const texLike=n=>custom(n)?.like||n,texName=n=>custom(n)?.[lang]||t(n);
 // A texture picked for an earlier food goes back to As usual when it does not suit the new one.
 const fitTex=()=>{if(!finding&&!suits().includes(S.tex))S.tex='As usual'};
-const texBox=()=>`<legend>${esc(t('texture'))}: ${esc(foodName())}</legend>${finding?`<p class="find-tex" role="status">${ic('mix')}${esc(t('finding'))}</p>`:`<div class="tiles big">${suits().map((n,i)=>tile('tex:'+i,TEX[texLike(n)]||'plate',texName(n),S.tex==n)).join('')}</div>`}`;
+const setDish=()=>{S.dish=DISH[aiKey()]?.en||''};
+const texBox=()=>`<legend>${esc(t('texture'))}: ${esc(foodName())}</legend>${!finding&&DISH[aiKey()]?`<p class="dish-is">${ic('plate')}${esc(t('dish',DISH[aiKey()][lang]))}</p>`:''}${finding?`<p class="find-tex" role="status">${ic('mix')}${esc(t('finding'))}</p>`:`<div class="tiles big">${suits().map((n,i)=>tile('tex:'+i,TEX[texLike(n)]||'plate',texName(n),S.tex==n)).join('')}</div>`}`;
 async function findTex(){
  const k=aiKey();if(!k||FIT[k]||missed[k]||finding==k)return;finding=k;
- let a=[];try{const j=await api({kind:'textures',food:foodName()},AbortSignal.timeout(14000)),seenT=new Set(['as usual']);
+ let a=[],d=null;try{const j=await api({kind:'textures',food:foodName()},AbortSignal.timeout(14000)),seenT=new Set(['as usual']);
+  d={en:str(j?.dish?.en).trim().slice(0,100),zh:str(j?.dish?.zh).trim().slice(0,40),tw:str(j?.dish?.tw).trim().slice(0,40)};
   a=arr(j?.textures).map(x=>({en:str(x?.en).trim().slice(0,60),zh:str(x?.zh).trim().slice(0,30),tw:str(x?.tw).trim().slice(0,30),like:Object.hasOwn(TEX,x?.like)&&x.like!='As usual'?x.like:'Soft'})).filter(x=>x.en&&x.zh&&x.tw&&!seenT.has(x.en.toLowerCase())&&seenT.add(x.en.toLowerCase())).slice(0,7)}catch{}
- if(a.length>1){FIT[k]=a;const all=Object.keys(FIT);if(all.length>40)delete FIT[all[0]]}else missed[k]=1;
- if(finding!=k)return;finding='';if(aiKey()==k)fitTex();if($('texbox')){$('texbox').innerHTML=texBox();pic()}save()}
+ if(a.length>1){FIT[k]=a;const all=Object.keys(FIT);if(d.en&&d.zh&&d.tw)DISH[k]=d;if(all.length>40){delete FIT[all[0]];delete DISH[all[0]]}}else missed[k]=1;
+ if(finding!=k)return;finding='';if(aiKey()==k){fitTex();setDish()}if($('texbox')){$('texbox').innerHTML=texBox();pic()}save()}
 const EQ={Anything:'fry','Stovetop only':'stove',Oven:'bake','Air fryer':'airfryer','Microwave only':'microwave','Rice cooker':'ricecooker','Slow cooker':'slowcooker','Pressure cooker':'pressure','No cooking':'salad'};
 const TIME={'Any time':'any','15 minutes or less':'t15','30 minutes or less':'t30','1 hour or less':'t60'};
 const TASTE={sweet:['Sweet','honey'],salt:['Salty','salt'],spice:['Spicy','chili'],rich:['Rich','butter']},LV=['None','Much less','Less','As usual','More','Much more'];
@@ -137,11 +142,11 @@ const ACTI=['chop','mix','fry','boil','bake','steam','wait','chill','salt','meas
 // Guess a picture from the name when the recipe gives none. The first match wins.
 const GUESS=[['sauce','sauce|vinegar|soy sauce|酱|醬|醋|料酒|生抽|老抽'],['oil','oil|油'],['tofu','tofu|豆腐'],['coconut','coconut|椰'],['spice','powder|spice|cumin|mustard|胡椒|香料|咖喱粉|粉末'],['bread','bread|crumb|panko|面包|麵包'],['flour','flour|starch|面粉|麵粉|淀粉|澱粉'],['noodles','noodle|面条|麵條|面$|麵$'],['pasta','pasta|macaroni|spaghetti|意面'],['rice','rice|quinoa|饭|飯|米'],['egg','egg(?!plant)|蛋'],['chicken','chicken|鸡|雞'],['fish','fish|salmon|tuna|鱼|魚'],['shrimp','shrimp|prawn|虾|蝦'],['bacon','bacon|ham|培根|火腿'],['meat','beef|pork|lamb|mince|meat|肉|牛腩|排骨'],['cheese','chees|cheddar|parmesan|芝士|奶酪|起司'],['cream','cream|yog|奶油|酸奶|優格'],['butter','butter|黄油'],['milk','milk|奶'],['tomato','tomato|番茄|西红柿'],['potato','potato|土豆|马铃薯|馬鈴薯'],['carrot','carrot|胡萝卜|紅蘿蔔'],['garlic','garlic|蒜'],['ginger','ginger|姜|薑'],['onion','onion|leek|shallot|洋葱|洋蔥'],['mushroom','mushroom|菇'],['peas','pea(?!nut|r)|豌豆'],['nuts','nut|almond|花生|坚果|堅果|腰果'],['chili','chil+i|辣椒'],['pepper','pepper|甜椒|彩椒'],['corn','corn|玉米'],['cucumber','cucumber|黄瓜|黃瓜'],['eggplant','eggplant|aubergine|茄子'],['broccoli','broccoli|西兰花|花椰菜'],['beans','bean|lentil|豆'],['lemon','lemon|lime|柠檬|檸檬'],['apple','apple|苹果|蘋果'],['banana','banana|香蕉'],['honey','honey|蜂蜜'],['sugar','sugar|糖'],['salt','salt|盐|鹽'],['herbs','herb|coriander|parsley|basil|scallion|葱|蔥|香菜|罗勒'],['greens','spinach|lettuce|cabbage|kale|菜'],['water','water|stock|broth|水|汤|湯']].map(([k,r])=>[k,new RegExp(r,'i')]);
 const guess=s=>GUESS.find(g=>g[1].test(s))?.[0]||'other';
-const DEF={food:'',own:'',tex:'As usual',serv:4,size:'Regular',sweet:0,salt:0,spice:0,rich:0,time:'Any time',equip:'Anything',units:'Grams and ml',tweak:''};
+const DEF={food:'',dish:'',own:'',tex:'As usual',serv:4,size:'Regular',sweet:0,salt:0,spice:0,rich:0,time:'Any time',equip:'Anything',units:'Grams and ml',tweak:''};
 const MULT={Small:.75,Regular:1,Large:1.35};
 const known=o=>Object.fromEntries(Object.keys(DEF).map(k=>[k,o?.[k]??DEF[k]]));
 let S={...DEF},H=[],at=0,P=0,busy=null,job='',open=-1,T=null,askQ='',ans='',asking=null,ctx=null,seen={};
-const KEY='recipe-modifier-1',state=()=>({S,H,at,page:PG[P][0],T,lang,FIT});
+const KEY='recipe-modifier-1',state=()=>({S,H,at,page:PG[P][0],T,lang,FIT2:FIT,DISH});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
 const pickOf=f=>PICK.findIndex((_,i)=>Object.keys(LANG).some(l=>TEXT[l]['f'+i]==f.trim()));
 const foodKey=f=>{const i=pickOf(f);return i<0?f.trim().toLowerCase():'f'+i};
@@ -238,7 +243,7 @@ function draw(top){
  try{if(location.hash.slice(1)!=PG[P][0])history[top?'pushState':'replaceState'](null,'','#'+PG[P][0])}catch{}
  if(top){scrollTo(0,0);$('h')?.focus({preventScroll:true})}else if(f&&document.activeElement?.id!=f)$(f)?.focus({preventScroll:true})}
 const say=m=>{$('msg').textContent=m;$('msg').hidden=!m};
-function to(p){say('');if(p>0&&!S.food.trim()&&!S.own.trim()){P=0;draw(1);say(t('need'));return}P=p;open=-1;finding='';if(P)findTex();fitTex();draw(1)}
+function to(p){say('');if(p>0&&!S.food.trim()&&!S.own.trim()){P=0;draw(1);say(t('need'));return}P=p;open=-1;finding='';if(P)findTex();fitTex();if(P==1)setDish();draw(1)}
 const arr=x=>Array.isArray(x)?x:[],str=x=>typeof x=='string'?x:x==null?'':String(x),pos=x=>+x>0&&isFinite(+x)?+x:null;
 function clean(j,req){
  if(j?.error)throw{own:str(j.error)};
@@ -333,7 +338,7 @@ document.addEventListener('focusout',e=>{if(e.target.id=='serv')e.target.value=S
 addEventListener('hashchange',()=>{const i=PG.findIndex(p=>p[0]==location.hash.slice(1));if(i>=0&&i!=P&&!busy){quiet();to(i)}});
 function start(){let o=null,h=PG.findIndex(p=>p[0]==location.hash.slice(1));
  try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
- if(o?.S){S=known(o.S);FIT=o.FIT||{};lang=Object.hasOwn(LANG,o.lang)?o.lang:'zh';H=arr(o.H).filter(x=>!x.ex).map(x=>({...x,recipe:clean(x.recipe,x.req)}));at=Math.min(Math.max(o.at|0,0),Math.max(H.length-1,0));P=Math.max(0,PG.findIndex(p=>p[0]==o.page));T=o.T||null}
+ if(o?.S){S=known(o.S);FIT=o.FIT2||{};DISH=o.DISH||{};lang=Object.hasOwn(LANG,o.lang)?o.lang:'zh';H=arr(o.H).filter(x=>!x.ex).map(x=>({...x,recipe:clean(x.recipe,x.req)}));at=Math.min(Math.max(o.at|0,0),Math.max(H.length-1,0));P=Math.max(0,PG.findIndex(p=>p[0]==o.page));T=o.T||null}
  seen={'d-own':!!S.own,'d-other':!!S.tweak};
  if(h>=0)P=h;if(P>0&&!S.food.trim()&&!S.own.trim())P=0;if(P==1)findTex();draw()}
 start();
